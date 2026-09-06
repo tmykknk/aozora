@@ -68,7 +68,7 @@ pnpm typecheck
 pnpm lint
 
 # リンターエラーの自動修正  
-pnpm lint \--fix
+pnpm lint --fix
 ```
 
 ### 3. コードフォーマット（Biome）

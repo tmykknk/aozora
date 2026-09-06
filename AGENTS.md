@@ -32,6 +32,7 @@
 
 - パッケージマネージャ: **pnpm**（bun・npmは使わない）
 - 言語: TypeScript で統一（フロント・バックエンド・IaCすべて）
+- TypeScript型定義ルール: `any` 型の使用は禁止。型指定が不確定な場合は `unknown` を使用し、適宜型ガードを実装するか、適切な型定義・ジェネリクスを使用すること
 - フロントエンド: Next.js（`output: 'export'` の静的書き出し）→ S3 + CloudFront
 - API: API Gateway（HTTP API）+ Lambda
 - DB: DynamoDB（テーブルは `JournalEntries` 1つのみ。詳細は `references/data-model.md`）
