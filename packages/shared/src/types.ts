@@ -1,60 +1,47 @@
 /**
- * 勘定科目の5大カテゴリ区分
+ * 勘定科目カテゴリ区分
+ * 簿記の5大要素
  */
 export type AccountCategory =
   | 'assets' // 資産
   | 'liabilities' // 負債
-  | 'equity' // 純資産
-  | 'revenue' // 収益
-  | 'expense'; // 費用
+  | 'equity' // 純資産（元入金等）
+  | 'revenue' // 収益（売上等）
+  | 'expense'; // 費用（経費等）
 
 /**
  * 勘定科目定義
  */
 export interface Account {
-  /** 勘定科目コード（例: 'cash', 'ordinary_deposit'） */
   code: string;
-  /** 勘定科目名（日本語表示名、例: '現金', '普通預金'） */
   name: string;
-  /** 勘定科目カテゴリ */
   category: AccountCategory;
-  /** 説明（任意） */
   description?: string;
 }
 
 /**
- * 仕訳（JournalEntry）データモデル
- * DynamoDB テーブル `JournalEntries` の1レコードに対応
+ * 仕訳データモデル (DynamoDB: JournalEntries テーブル)
+ * PK: userId
+ * SK: sk = entryDate#entryId
  */
 export interface JournalEntry {
-  /** パーティションキー (PK): ユーザー識別子（Cognito sub等） */
   userId: string;
-  /** ソートキー (SK): `entryDate#entryId`（例: `2026-09-05#01J8Z3K9QG7X8VNPZ6R4M2T1AB`） */
-  sk: string;
-  /** 一意ID (ULID): SKと重複格納。フロントでの参照・操作用 */
-  entryId: string;
-  /** 取引日 (`yyyy-mm-dd`) */
-  entryDate: string;
-  /** 摘要 */
-  description: string;
-  /** 借方勘定科目コード（または勘定科目名） */
-  debitAccount: string;
-  /** 借方金額（正の整数） */
-  debitAmount: number;
-  /** 貸方勘定科目コード（または勘定科目名） */
-  creditAccount: string;
-  /** 貸方金額（正の整数、debitAmountと一致すること） */
-  creditAmount: number;
-  /** メモ（任意） */
-  memo?: string;
-  /** 作成日時 (ISO8601 UTC) */
-  createdAt: string;
-  /** 更新日時 (ISO8601 UTC) */
-  updatedAt: string;
+  sk: string; // entryDate#entryId (例: 2026-03-15#c3b8a1f4-...)
+  entryId: string; // UUID v4
+  entryDate: string; // yyyy-mm-dd
+  description: string; // 摘要
+  debitAccount: string; // 借方勘定科目コード
+  debitAmount: number; // 借方金額 (正の整数)
+  creditAccount: string; // 貸方勘定科目コード
+  creditAmount: number; // 貸方金額 (debitAmount と同値)
+  memo?: string; // 補足メモ
+  receiptKey?: string; // 領収書S3オブジェクトキー（将来拡張）
+  createdAt: string; // ISO 8601
+  updatedAt: string; // ISO 8601
 }
 
 /**
- * 仕訳作成リクエスト入力値
+ * 仕訳新規作成リクエスト入力値
  */
 export interface CreateJournalEntryInput {
   entryDate: string;
@@ -77,6 +64,7 @@ export interface UpdateJournalEntryInput {
   creditAccount: string;
   creditAmount: number;
   memo?: string;
+  currentEntryDate?: string; // 更新前の取引日（日付変更時の旧SK特定用・省略可）
 }
 
 /**
@@ -139,4 +127,5 @@ export interface JournalEntryCsvRow {
   貸方勘定科目: string;
   貸方金額: number;
   摘要: string;
+  メモ?: string;
 }

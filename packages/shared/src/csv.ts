@@ -1,0 +1,71 @@
+import { findAccount } from './accounts.js';
+import type { JournalEntry, JournalEntryCsvRow } from './types.js';
+
+/**
+ * CSVセル用エスケープ処理（カンマ、引用符、改行の対応）
+ */
+function escapeCsvCell(val: string | number | undefined | null): string {
+  if (val === undefined || val === null) {
+    return '';
+  }
+  const str = String(val);
+  if (str.includes(',') || str.includes('"') || str.includes('\n') || str.includes('\r')) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+/**
+ * 仕訳データをCSV用行データに変換する
+ */
+export function entryToCsvRow(entry: JournalEntry): JournalEntryCsvRow {
+  const debitAcc = findAccount(entry.debitAccount);
+  const creditAcc = findAccount(entry.creditAccount);
+
+  return {
+    取引日: entry.entryDate,
+    借方勘定科目: debitAcc ? debitAcc.name : entry.debitAccount,
+    借方金額: entry.debitAmount,
+    貸方勘定科目: creditAcc ? creditAcc.name : entry.creditAccount,
+    貸方金額: entry.creditAmount,
+    摘要: entry.description,
+    メモ: entry.memo ?? '',
+  };
+}
+
+/**
+ * 仕訳一覧をCSV文字列に変換する（UTF-8 BOM付きオプション対応）
+ */
+export function generateJournalCsv(entries: JournalEntry[], withBom = true): string {
+  const headers = [
+    '取引日',
+    '借方勘定科目',
+    '借方金額',
+    '貸方勘定科目',
+    '貸方金額',
+    '摘要',
+    'メモ',
+  ];
+
+  const lines: string[] = [headers.map(escapeCsvCell).join(',')];
+
+  // 日付昇順、SK昇順でソート
+  const sortedEntries = [...entries].sort((a, b) => a.sk.localeCompare(b.sk));
+
+  for (const entry of sortedEntries) {
+    const row = entryToCsvRow(entry);
+    const line = [
+      escapeCsvCell(row.取引日),
+      escapeCsvCell(row.借方勘定科目),
+      escapeCsvCell(row.借方金額),
+      escapeCsvCell(row.貸方勘定科目),
+      escapeCsvCell(row.貸方金額),
+      escapeCsvCell(row.摘要),
+      escapeCsvCell(row.メモ),
+    ].join(',');
+    lines.push(line);
+  }
+
+  const csvContent = lines.join('\r\n');
+  return withBom ? `\uFEFF${csvContent}` : csvContent;
+}
