@@ -126,6 +126,8 @@ CDKやエージェントが実行するコマンドも、このプロファイ�
   ```bash
   export AWS_PROFILE=aozora-admin
   export AWS_REGION=ap-northeast-1
+  pnpm --filter infra cdk bootstrap
+  pnpm --filter infra cdk deploy
   ```
 
 2. **フロントエンド用環境変数 (apps/web/.env.local)**  
