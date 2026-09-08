@@ -1,3 +1,6 @@
 [tools]
 node = "24"
 pnpm = "12"
+
+[env]
+AWS_PROFILE = "aozora-admin"

@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "pnpm --filter web dev",
     "build": "pnpm -r build",
-    "d:aws": "pnpm build && pnpm --filter infra cdk deploy",
+    "d:aws": "aws sso login --profile aozora-admin && pnpm build && pnpm --filter infra cdk deploy",
     "typecheck": "pnpm -r typecheck",
     "lint": "biome check .",
     "format:check": "biome format .",
