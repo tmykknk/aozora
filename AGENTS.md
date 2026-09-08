@@ -75,7 +75,7 @@ CI/CD（GitHub Actionsからの自動デプロイ）は当面整備しない。�
 
 - 開発: `pnpm dev`（`apps/web`）
 - ビルド: `pnpm build`
-- デプロイ: `pnpm --filter infra cdk deploy`（初回は `cdk bootstrap` が必要）
+- デプロイ: `pnpm deploy`
 - 型チェック: `pnpm typecheck`
 - リンター検証・自動修正: `pnpm lint` / `pnpm lint --fix`
 - フォーマット検証・自動修正: `pnpm format:check` / `pnpm format`

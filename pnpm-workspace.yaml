@@ -1,8 +1,19 @@
+# ワークスペース対象パッケージ
 packages:
-  - "apps/*"
-  - "infra"
-  - "packages/*"
+  - "apps/*"      # フロントエンド(web)・API(api)
+  - "infra"       # AWS CDKスタック
+  - "packages/*"  # 共有コード(shared)
 
+# postinstallスクリプトの実行を許可するパッケージ（デフォルトは全ブロック）
 allowBuilds:
   "@biomejs/biome": true
   esbuild: true
+
+# タスクの依存関係（ビルド順序を保証）
+tasks:
+  build:
+    dependsOn:
+      - ^build   # 自分より先に、依存パッケージ(例: shared)のbuildを完了させる
+  typecheck:
+    dependsOn:
+      - ^build   # 型チェック前にdist/*.d.tsを最新化するため

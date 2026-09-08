@@ -18,6 +18,7 @@ import * as iam from 'aws-cdk-lib/aws-iam';
 import { Architecture, Runtime } from 'aws-cdk-lib/aws-lambda';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import { BlockPublicAccess, Bucket, BucketEncryption } from 'aws-cdk-lib/aws-s3';
+import { BucketDeployment, Source } from 'aws-cdk-lib/aws-s3-deployment';
 import type { Construct } from 'constructs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -131,6 +132,14 @@ export class AozoraStack extends Stack {
           ttl: Duration.minutes(5),
         },
       ],
+    });
+
+    // フロントエンドのビルド成果物をS3にアップロードし、CloudFrontのキャッシュも無効化する
+    new BucketDeployment(this, 'DeployFrontend', {
+      sources: [Source.asset(path.join(__dirname, '../../apps/web/out'))],
+      destinationBucket: this.frontendBucket,
+      distribution: this.distribution,
+      distributionPaths: ['/*'],
     });
 
     // =========================================================================
