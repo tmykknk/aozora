@@ -4,6 +4,60 @@
 
 ---
 
+## 0. アーキテクチャ概要
+
+このアプリで採用しているAWSサービスと、それぞれの役割を整理します。
+
+```mermaid
+flowchart LR
+    User[ブラウザ]
+
+    subgraph AWS["AWS"]
+        CF[CloudFront<br/>配信・CDN・DDoS対策]
+        S3F[(S3<br/>フロントエンド静的ファイル)]
+        Cognito[Cognito<br/>ユーザー認証]
+        APIGW[API Gateway<br/>HTTP API]
+        Lambda[Lambda<br/>APIハンドラ]
+        DDB[(DynamoDB<br/>JournalEntries)]
+        S3R[(S3<br/>領収書・将来拡張)]
+    end
+
+    User -- "①サイト閲覧 HTTPS" --> CF
+    CF -- "OAC経由で読み取り" --> S3F
+    User -- "②ログイン" --> Cognito
+    User -- "③API呼び出し + JWT" --> APIGW
+    APIGW -- "JWT検証" --> Cognito
+    APIGW --> Lambda
+    Lambda --> DDB
+    Lambda -.将来拡張.-> S3R
+```
+
+### 各サービスの役割
+
+| サービス | 役割 |
+|---|---|
+| **CloudFront** | インターネットからの入口（CDN）。HTTPS化、キャッシュ、Freeプランを選択していればWAF/DDoS対策もここで受け持つ |
+| **S3（フロントエンド用）** | `next build`で生成した静的ファイル（HTML/JS/CSS）の置き場所。非公開設定にし、CloudFrontのOAC経由でのみ読み取りを許可 |
+| **Cognito** | ユーザー認証を担当。ログインするとJWT（アクセストークン）を発行する。セルフサインアップは無効化し、ユーザーは自分1人だけを手動作成 |
+| **API Gateway（HTTP API）** | バックエンドAPIの入口。全ルートにCognito Authorizerを設定し、有効なJWTを持つリクエストだけをLambdaに通す |
+| **Lambda** | 実際の処理を行う部分（仕訳のCRUD、BS/PL集計、CSVエクスポート）。リクエストが来たときだけ起動し、普段は課金されない |
+| **DynamoDB** | 仕訳データの保存先（`JournalEntries`テーブル1つ）。無料枠に収まるよう容量固定・GSIなしで設計 |
+| **S3（領収書用）** | 将来、領収書などの添付ファイルを保存する予定の非公開バケット（MVPでは未使用） |
+| **CDK** | 上記すべてのAWSリソースをコードで定義し、`cdk deploy`で一括構築・更新するためのツール（AWSコンソールでの手作業を排除） |
+
+### リクエストの流れ（例：仕訳を1件登録する場合）
+
+1. ブラウザで本番URL（CloudFront）にアクセスし、静的なフロントエンド画面が表示される
+2. ログイン操作を行うと、ブラウザがCognitoと直接やり取りし、JWTを取得する
+3. 「仕訳を登録」ボタンを押すと、ブラウザはJWTを添えてAPI Gatewayにリクエストを送る
+4. API GatewayはCognito Authorizerでそのトークンが有効か検証する
+5. 検証OKならLambda（APIハンドラ）が起動し、内容を検証したうえでDynamoDBに書き込む
+6. 結果がAPI Gateway → ブラウザへ返り、画面が更新される
+
+未認証（JWTが無い・無効）の場合は、手順4の時点でLambdaが起動する前にAPI Gatewayが拒否するため、Lambda実行コストは発生しません。
+
+---
+
 ## 1. IAM Identity Centerの初期設定
 
 ルートアカウントを日常作業に使わないための設定です。
