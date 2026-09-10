@@ -3,6 +3,8 @@ import { handleCreateEntry } from './handlers/create-entry.js';
 import { handleDeleteEntry } from './handlers/delete-entry.js';
 import { handleExportCsv } from './handlers/export-csv.js';
 import { handleListEntries } from './handlers/list-entries.js';
+import { handleReceiptUploadUrl } from './handlers/receipt-upload-url.js';
+import { handleReceiptViewUrl } from './handlers/receipt-view-url.js';
 import { handleReportsSummary } from './handlers/reports-summary.js';
 import { handleUpdateEntry } from './handlers/update-entry.js';
 import { errorResponse, jsonResponse } from './utils/response.js';
@@ -25,6 +27,11 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
 
   // routeKey によるルーティング（CDKで定義したルート）
   switch (routeKey) {
+    case 'POST /receipts/view-url':
+      return handleReceiptViewUrl(event);
+    case 'POST /receipts/upload-url':
+      return handleReceiptUploadUrl(event);
+
     case 'GET /entries':
       return handleListEntries(event);
 

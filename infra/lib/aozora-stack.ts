@@ -17,7 +17,7 @@ import {
 import * as iam from 'aws-cdk-lib/aws-iam';
 import { Architecture, Runtime } from 'aws-cdk-lib/aws-lambda';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
-import { BlockPublicAccess, Bucket, BucketEncryption } from 'aws-cdk-lib/aws-s3';
+import { BlockPublicAccess, Bucket, BucketEncryption, HttpMethods } from 'aws-cdk-lib/aws-s3';
 import { BucketDeployment, Source } from 'aws-cdk-lib/aws-s3-deployment';
 import type { Construct } from 'constructs';
 
@@ -143,9 +143,19 @@ export class AozoraStack extends Stack {
     });
 
     // =========================================================================
-    // 4. S3: 領収書添付用非公開バケット（将来拡張・MVPでは非公開作成のみ）
+    // 4. S3: 領収書保管用非公開バケット（自動削除ルールは追加しない）
     // =========================================================================
     this.receiptsBucket = new Bucket(this, 'ReceiptsBucket', {
+      cors: [
+        {
+          allowedMethods: [HttpMethods.PUT],
+          allowedOrigins: [
+            'http://localhost:3000',
+            `https://${this.distribution.distributionDomainName}`,
+          ],
+          allowedHeaders: ['Content-Type'],
+        },
+      ],
       blockPublicAccess: BlockPublicAccess.BLOCK_ALL,
       encryption: BucketEncryption.S3_MANAGED,
       enforceSSL: true,
@@ -192,8 +202,8 @@ export class AozoraStack extends Stack {
       new iam.PolicyStatement({
         sid: 'AllowReceiptsBucketAccessOnly',
         effect: iam.Effect.ALLOW,
-        actions: ['s3:GetObject', 's3:PutObject'],
-        resources: [`${this.receiptsBucket.bucketArn}/*`],
+        actions: ['s3:PutObject', 's3:GetObject'],
+        resources: [`${this.receiptsBucket.bucketArn}/receipts/*`],
       }),
     );
 
@@ -248,6 +258,20 @@ export class AozoraStack extends Stack {
     });
 
     const lambdaIntegration = new HttpLambdaIntegration('ApiLambdaIntegration', apiFunction);
+
+    this.httpApi.addRoutes({
+      path: '/receipts/view-url',
+      methods: [HttpMethod.POST],
+      integration: lambdaIntegration,
+      authorizer,
+    });
+
+    this.httpApi.addRoutes({
+      path: '/receipts/upload-url',
+      methods: [HttpMethod.POST],
+      integration: lambdaIntegration,
+      authorizer,
+    });
 
     // 全ルートに Cognito JWT Authorizer を必須適用（未認証ルートは作成しない）
     this.httpApi.addRoutes({

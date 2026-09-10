@@ -10,6 +10,7 @@ import { PutCommand } from '@aws-sdk/lib-dynamodb';
 import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from 'aws-lambda';
 import { TABLE_NAME, docClient } from '../db/client.js';
 import { extractUserId } from '../utils/auth.js';
+import { isOwnedReceiptKey } from '../utils/receipts.js';
 import { errorResponse, jsonResponse } from '../utils/response.js';
 
 export async function handleCreateEntry(
@@ -29,6 +30,14 @@ export async function handleCreateEntry(
     input = JSON.parse(event.body) as CreateJournalEntryInput;
   } catch {
     return errorResponse(400, 'リクエストボディが有効なJSONではありません');
+  }
+
+  if (
+    !input ||
+    typeof input !== 'object' ||
+    (input.receiptKey !== undefined && !isOwnedReceiptKey(input.receiptKey, userId))
+  ) {
+    return errorResponse(400, '入力値または領収書キーが不正です');
   }
 
   // 入力バリデーション（貸借一致、日付形式、金額の正の整数チェック等）
@@ -62,6 +71,7 @@ export async function handleCreateEntry(
     creditAccount: normalizedCreditAccount,
     creditAmount: input.creditAmount,
     memo: input.memo?.trim() || undefined,
+    receiptKey: input.receiptKey,
     createdAt: now,
     updatedAt: now,
   };

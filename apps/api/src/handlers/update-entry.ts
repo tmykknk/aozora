@@ -9,6 +9,7 @@ import { GetCommand, PutCommand, QueryCommand, TransactWriteCommand } from '@aws
 import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from 'aws-lambda';
 import { TABLE_NAME, docClient } from '../db/client.js';
 import { extractUserId } from '../utils/auth.js';
+import { isOwnedReceiptKey } from '../utils/receipts.js';
 import { errorResponse, jsonResponse } from '../utils/response.js';
 
 export async function handleUpdateEntry(
@@ -36,6 +37,13 @@ export async function handleUpdateEntry(
   }
 
   // 入力バリデーション
+  if (
+    !input ||
+    typeof input !== 'object' ||
+    (input.receiptKey !== undefined && !isOwnedReceiptKey(input.receiptKey, userId))
+  ) {
+    return errorResponse(400, '入力値または領収書キーが不正です');
+  }
   const validation = validateJournalEntryInput(input);
   if (!validation.isValid) {
     return errorResponse(400, '仕訳入力値に不備があります', validation.errors);
@@ -104,7 +112,7 @@ export async function handleUpdateEntry(
     creditAccount: normalizedCreditAccount,
     creditAmount: input.creditAmount,
     memo: input.memo?.trim() || undefined,
-    receiptKey: existingEntry.receiptKey,
+    receiptKey: input.receiptKey ?? existingEntry.receiptKey,
     createdAt: existingEntry.createdAt,
     updatedAt: now,
   };

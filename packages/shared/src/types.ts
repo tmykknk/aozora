@@ -35,7 +35,7 @@ export interface JournalEntry {
   creditAccount: string; // 貸方勘定科目コード
   creditAmount: number; // 貸方金額 (debitAmount と同値)
   memo?: string; // 補足メモ
-  receiptKey?: string; // 領収書S3オブジェクトキー（将来拡張）
+  receiptKey?: string; // 紐付けた領収書のS3オブジェクトキー（1件）
   createdAt: string; // ISO 8601
   updatedAt: string; // ISO 8601
 }
@@ -44,6 +44,7 @@ export interface JournalEntry {
  * 仕訳新規作成リクエスト入力値
  */
 export interface CreateJournalEntryInput {
+  receiptKey?: string;
   entryDate: string;
   description: string;
   debitAccount: string;
@@ -57,6 +58,7 @@ export interface CreateJournalEntryInput {
  * 仕訳更新リクエスト入力値
  */
 export interface UpdateJournalEntryInput {
+  receiptKey?: string; // 省略時は既存の紐付けを維持
   entryDate: string;
   description: string;
   debitAccount: string;

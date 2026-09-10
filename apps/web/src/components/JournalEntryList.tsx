@@ -1,4 +1,5 @@
 'use client';
+import { ReceiptViewButton } from './ReceiptViewButton';
 
 import { type JournalEntry, findAccount } from '@aozora/shared';
 import { Calendar, Edit3, Trash2 } from 'lucide-react';
@@ -128,6 +129,7 @@ export function JournalEntryList({
                     {/* 操作 */}
                     <td className="whitespace-nowrap px-4 py-3 text-right">
                       <div className="flex items-center justify-end space-x-1">
+                        {entry.receiptKey && <ReceiptViewButton receiptKey={entry.receiptKey} />}
                         <button
                           type="button"
                           onClick={() => onEdit(entry)}

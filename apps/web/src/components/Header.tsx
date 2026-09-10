@@ -14,7 +14,7 @@ interface HeaderProps {
 export function Header({ currentTab, onTabChange, onLogout }: HeaderProps) {
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/80 backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <div className="flex items-center space-x-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-600 text-white shadow-sm">
             <BookOpen className="h-5 w-5" />
@@ -28,7 +28,7 @@ export function Header({ currentTab, onTabChange, onLogout }: HeaderProps) {
         </div>
 
         {/* ナビゲーションタブ */}
-        <nav className="flex space-x-1 rounded-lg bg-slate-100 p-1">
+        <nav className="order-3 flex w-full overflow-x-auto whitespace-nowrap sm:order-none sm:w-auto space-x-1 rounded-lg bg-slate-100 p-1">
           <button
             type="button"
             onClick={() => onTabChange('journal')}
