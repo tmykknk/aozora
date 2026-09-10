@@ -2,6 +2,7 @@
 
 import { ACCOUNT_CATEGORY_LABELS, type AccountCategory, DEFAULT_ACCOUNTS } from '@aozora/shared';
 import React from 'react';
+import { Select } from './ui/Select';
 
 interface AccountSelectProps {
   value: string;
@@ -15,12 +16,12 @@ const CATEGORIES: AccountCategory[] = ['assets', 'liabilities', 'equity', 'reven
 
 export function AccountSelect({ value, onChange, id, className, required }: AccountSelectProps) {
   return (
-    <select
+    <Select
       id={id}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       required={required}
-      className={`rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500 ${className ?? ''}`}
+      className={className}
     >
       <option value="">科目を選択してください</option>
       {CATEGORIES.map((category) => {
@@ -35,6 +36,6 @@ export function AccountSelect({ value, onChange, id, className, required }: Acco
           </optgroup>
         );
       })}
-    </select>
+    </Select>
   );
 }

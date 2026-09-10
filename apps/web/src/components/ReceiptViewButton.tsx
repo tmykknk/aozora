@@ -2,6 +2,7 @@
 
 import { apiReceiptViewUrl } from '@/lib/api';
 import { useState } from 'react';
+import { Button } from './ui/Button';
 
 export function ReceiptViewButton({ receiptKey }: { receiptKey: string }) {
   const [loading, setLoading] = useState(false);
@@ -30,16 +31,17 @@ export function ReceiptViewButton({ receiptKey }: { receiptKey: string }) {
 
   return (
     <span className="inline-flex flex-col items-start">
-      <button
+      <Button
         type="button"
         onClick={() => void openReceipt()}
         disabled={loading}
-        className="text-xs text-sky-700 underline disabled:opacity-50"
+        variant="link"
+        className="min-h-0 text-xs underline"
       >
         {loading ? '取得中…' : '領収書を開く'}
-      </button>
+      </Button>
       {error && (
-        <span role="alert" className="whitespace-normal text-xs text-red-700">
+        <span role="alert" className="whitespace-normal text-xs text-primary">
           {error}
         </span>
       )}

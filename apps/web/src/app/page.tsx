@@ -1,9 +1,13 @@
 'use client';
 
+import { Amount } from '@/components/Amount';
 import { EditEntryModal } from '@/components/EditEntryModal';
 import { Header, type TabType } from '@/components/Header';
 import { JournalEntryForm } from '@/components/JournalEntryForm';
 import { JournalEntryList } from '@/components/JournalEntryList';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 import {
   type ReportsSummaryResponse,
   apiCreateEntry,
@@ -36,7 +40,7 @@ import {
   TrendingDown,
   TrendingUp,
 } from 'lucide-react';
-import type React from 'react';
+import type { ReactNode, SyntheticEvent } from 'react';
 import { useCallback, useEffect, useState } from 'react';
 
 // ============================================================
@@ -48,7 +52,7 @@ function LoginPage({ onLogin }: { onLogin: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
     setLoading(true);
@@ -66,20 +70,20 @@ function LoginPage({ onLogin }: { onLogin: () => void }) {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-sky-50 via-white to-slate-100 px-4">
+    <div className="flex min-h-screen items-center justify-center px-4">
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-600 text-white shadow-lg shadow-sky-200">
+          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center text-primary">
             <FileText className="h-7 w-7" />
           </div>
-          <h1 className="text-2xl font-bold text-slate-800">あおぞら申告</h1>
-          <p className="mt-1 text-sm text-slate-500">個人事業主向け 複式簿記・青色申告</p>
+          <h1 className="text-2xl font-bold text-foreground">あおぞら申告</h1>
+          <p className="mt-1 text-sm text-foreground-muted">個人事業主向け 複式簿記・青色申告</p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="border-b border-border-strong py-section">
           {error && (
-            <div className="mb-4 flex items-start space-x-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+            <div className="mb-4 flex items-start space-x-2 border-b border-border-strong bg-canvas p-3 text-xs text-primary">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <span>{error}</span>
             </div>
           )}
@@ -88,11 +92,11 @@ function LoginPage({ onLogin }: { onLogin: () => void }) {
             <div>
               <label
                 htmlFor="login-email"
-                className="mb-1 block text-xs font-medium text-slate-600"
+                className="mb-1 block text-xs font-normal text-foreground"
               >
                 メールアドレス
               </label>
-              <input
+              <Input
                 id="login-email"
                 type="email"
                 value={email}
@@ -100,17 +104,17 @@ function LoginPage({ onLogin }: { onLogin: () => void }) {
                 required
                 autoComplete="email"
                 placeholder="user@example.com"
-                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-800 placeholder-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500"
+                className="placeholder:text-foreground-muted"
               />
             </div>
             <div>
               <label
                 htmlFor="login-password"
-                className="mb-1 block text-xs font-medium text-slate-600"
+                className="mb-1 block text-xs font-normal text-foreground"
               >
                 パスワード
               </label>
-              <input
+              <Input
                 id="login-password"
                 type="password"
                 value={password}
@@ -118,25 +122,17 @@ function LoginPage({ onLogin }: { onLogin: () => void }) {
                 required
                 autoComplete="current-password"
                 placeholder="••••••••"
-                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-800 placeholder-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500"
+                className="placeholder:text-foreground-muted"
               />
             </div>
-            <button
+            <Button
               type="submit"
               disabled={loading}
-              className={`flex w-full items-center justify-center space-x-2 rounded-lg px-4 py-2.5 text-sm font-medium text-white shadow-sm transition ${
-                loading
-                  ? 'cursor-not-allowed bg-slate-400'
-                  : 'bg-sky-600 hover:bg-sky-700 active:bg-sky-800'
-              }`}
+              className="flex w-full items-center justify-center space-x-2"
             >
-              {loading ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <LogIn className="h-4 w-4" />
-              )}
+              {loading ? <Loader2 className="h-4 w-4" /> : <LogIn className="h-4 w-4" />}
               <span>{loading ? 'ログイン中...' : 'ログイン'}</span>
-            </button>
+            </Button>
           </form>
         </div>
       </div>
@@ -187,32 +183,30 @@ function ReportsTab() {
     total: number,
     colorClass: string,
   ) => (
-    <div className="rounded-lg border border-slate-200 bg-white">
-      <div className={`border-b border-slate-100 px-4 py-2.5 text-xs font-semibold ${colorClass}`}>
+    <div className="border-b border-border-default bg-canvas">
+      <div className={`border-b border-border-default px-4 py-2.5 text-xs font-bold ${colorClass}`}>
         {title}
       </div>
-      <div className="divide-y divide-slate-50">
+      <div className="divide-y divide-border-default">
         {accounts.length === 0 ? (
-          <div className="px-4 py-3 text-xs text-slate-400">該当する取引はありません</div>
+          <div className="px-4 py-3 text-xs text-foreground-muted">該当する取引はありません</div>
         ) : (
           accounts.map((acc) => (
             <div
               key={acc.accountName}
               className="flex items-center justify-between px-4 py-2 text-xs"
             >
-              <span className="text-slate-700">{acc.accountName}</span>
-              <span className="font-mono font-medium text-slate-800">
-                ¥{acc.amount.toLocaleString()}
-              </span>
+              <span className="text-foreground">{acc.accountName}</span>
+              <Amount value={acc.amount} />
             </div>
           ))
         )}
       </div>
       <div
-        className={`flex items-center justify-between border-t border-slate-200 px-4 py-2.5 text-xs font-semibold ${colorClass}`}
+        className={`flex items-center justify-between border-t border-border-default px-4 py-2.5 text-xs font-bold ${colorClass}`}
       >
         <span>合計</span>
-        <span className="font-mono">¥{total.toLocaleString()}</span>
+        <Amount value={total} />
       </div>
     </div>
   );
@@ -221,59 +215,57 @@ function ReportsTab() {
     <div className="space-y-6">
       {/* ツールバー */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-base font-semibold text-slate-800">
-          貸借対照表（BS）・損益計算書（PL）
-        </h2>
+        <h2 className="text-base font-bold text-foreground">貸借対照表（BS）・損益計算書（PL）</h2>
         <div className="flex items-center space-x-2 text-xs">
-          <label htmlFor="reportYear" className="text-slate-600">
+          <label htmlFor="reportYear" className="text-foreground">
             対象年度:
           </label>
-          <select
+          <Select
             id="reportYear"
             value={year}
             onChange={(e) => handleYearChange(e.target.value)}
-            className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-800 shadow-sm focus:border-sky-500 focus:outline-none"
+            variant="filter"
           >
             {yearOptions.map((y) => (
               <option key={y} value={y}>
                 {y}年度
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       </div>
 
       {loading && (
         <div className="flex items-center justify-center py-12">
-          <Loader2 className="h-6 w-6 animate-spin text-sky-600" />
-          <span className="ml-2 text-sm text-slate-500">集計データを取得中...</span>
+          <Loader2 className="h-6 w-6 text-primary" />
+          <span className="ml-2 text-sm text-foreground-muted">集計データを取得中...</span>
         </div>
       )}
 
       {error && (
-        <div className="flex items-start space-x-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+        <div className="flex items-start space-x-2 border-b border-border-strong bg-canvas p-3 text-xs text-primary">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
           <span>{error}</span>
         </div>
       )}
 
       {data && !loading && (
         <>
-          {/* サマリーカード */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <SummaryCard
+          {/* 余白と罫線で区切る決算サマリー */}
+          <div className="grid grid-cols-1 gap-8 border-y border-border-strong py-8 sm:grid-cols-3">
+            <SummaryMetric
               label="収益合計"
               value={data.profitAndLoss.revenueTotal}
               icon={<TrendingUp className="h-4 w-4" />}
-              color="text-emerald-700 bg-emerald-50 border-emerald-200"
+              color="text-success"
             />
-            <SummaryCard
+            <SummaryMetric
               label="費用合計"
               value={data.profitAndLoss.expenseTotal}
               icon={<TrendingDown className="h-4 w-4" />}
-              color="text-rose-700 bg-rose-50 border-rose-200"
+              color="text-primary"
             />
-            <SummaryCard
+            <SummaryMetric
               label="当期純利益"
               value={data.profitAndLoss.netIncome}
               icon={
@@ -283,20 +275,16 @@ function ReportsTab() {
                   <TrendingDown className="h-4 w-4" />
                 )
               }
-              color={
-                data.profitAndLoss.netIncome >= 0
-                  ? 'text-sky-700 bg-sky-50 border-sky-200'
-                  : 'text-amber-700 bg-amber-50 border-amber-200'
-              }
+              color={data.profitAndLoss.netIncome >= 0 ? 'text-success' : 'text-primary'}
             />
           </div>
 
           {/* BS 貸借一致チェック */}
           <div
-            className={`flex items-center space-x-2 rounded-lg border px-4 py-2.5 text-xs font-medium ${
+            className={`flex items-center space-x-2  border-b px-4 py-2.5 text-xs font-normal ${
               data.balanceSheet.isBalanced
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                : 'border-red-200 bg-red-50 text-red-700'
+                ? 'border-border-strong bg-canvas text-success'
+                : 'border-border-strong bg-canvas text-primary'
             }`}
           >
             {data.balanceSheet.isBalanced ? (
@@ -305,36 +293,35 @@ function ReportsTab() {
               <AlertCircle className="h-4 w-4" />
             )}
             <span>
-              {data.balanceSheet.isBalanced
-                ? `貸借一致 OK — 資産合計 ¥${data.balanceSheet.assetTotal.toLocaleString()} = 負債・純資産合計 ¥${data.balanceSheet.totalEquityAndLiabilities.toLocaleString()}`
-                : `貸借不一致 — 資産合計 ¥${data.balanceSheet.assetTotal.toLocaleString()} ≠ 負債・純資産合計 ¥${data.balanceSheet.totalEquityAndLiabilities.toLocaleString()}`}
+              {data.balanceSheet.isBalanced ? '貸借一致 OK' : '貸借不一致'} — 資産合計{' '}
+              <Amount value={data.balanceSheet.assetTotal} />{' '}
+              {data.balanceSheet.isBalanced ? '=' : '≠'} 負債・純資産合計{' '}
+              <Amount value={data.balanceSheet.totalEquityAndLiabilities} />
             </span>
           </div>
 
           {/* PL: 損益計算書 */}
           <div>
-            <h3 className="mb-3 text-sm font-semibold text-slate-700">
-              損益計算書（PL）— {year}年度
-            </h3>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <h3 className="mb-3 text-sm font-bold text-foreground">損益計算書（PL）— {year}年度</h3>
+            <div className="grid grid-cols-1 gap-10 sm:grid-cols-2">
               {renderAccountTable(
                 '収益',
                 data.profitAndLoss.revenueAccounts,
                 data.profitAndLoss.revenueTotal,
-                'text-emerald-700 bg-emerald-50/50',
+                'text-success',
               )}
               {renderAccountTable(
                 '費用',
                 data.profitAndLoss.expenseAccounts,
                 data.profitAndLoss.expenseTotal,
-                'text-rose-700 bg-rose-50/50',
+                'text-primary',
               )}
             </div>
           </div>
 
           {/* BS: 貸借対照表 */}
           <div>
-            <h3 className="mb-3 text-sm font-semibold text-slate-700">
+            <h3 className="mb-3 text-sm font-bold text-foreground">
               貸借対照表（BS）— {year}年度（
               {data.balanceSheet.asOfDate}時点）
             </h3>
@@ -344,7 +331,7 @@ function ReportsTab() {
                 '資産の部',
                 data.balanceSheet.assetAccounts,
                 data.balanceSheet.assetTotal,
-                'text-sky-700 bg-sky-50/50',
+                'text-primary',
               )}
               {/* 右側: 負債 + 純資産 */}
               <div className="space-y-4">
@@ -352,7 +339,7 @@ function ReportsTab() {
                   '負債の部',
                   data.balanceSheet.liabilityAccounts,
                   data.balanceSheet.liabilityTotal,
-                  'text-amber-700 bg-amber-50/50',
+                  'text-primary',
                 )}
                 {renderAccountTable(
                   '純資産の部',
@@ -364,13 +351,13 @@ function ReportsTab() {
                     },
                   ],
                   data.balanceSheet.equityTotal + data.balanceSheet.netIncome,
-                  'text-indigo-700 bg-indigo-50/50',
+                  'text-primary',
                 )}
               </div>
             </div>
           </div>
 
-          <div className="text-right text-[11px] text-slate-400">
+          <div className="text-right text-micro text-foreground-muted">
             仕訳件数: {data.entryCount}件 / 集計基準日: {data.asOfDate}
           </div>
         </>
@@ -379,7 +366,7 @@ function ReportsTab() {
   );
 }
 
-function SummaryCard({
+function SummaryMetric({
   label,
   value,
   icon,
@@ -387,16 +374,16 @@ function SummaryCard({
 }: {
   label: string;
   value: number;
-  icon: React.ReactNode;
+  icon: ReactNode;
   color: string;
 }) {
   return (
-    <div className={`rounded-lg border p-4 ${color}`}>
-      <div className="mb-1 flex items-center space-x-1.5 text-xs font-medium opacity-80">
+    <div className={` py-4 ${color}`}>
+      <div className="mb-1 flex items-center space-x-1.5 text-xs font-normal opacity-80">
         {icon}
         <span>{label}</span>
       </div>
-      <div className="font-mono text-lg font-bold">¥{value.toLocaleString()}</div>
+      <Amount value={value} className="block mt-4 text-xl lg:text-2xl font-bold tracking-tight" />
     </div>
   );
 }
@@ -442,13 +429,13 @@ function ExportTab() {
 
   return (
     <div className="mx-auto max-w-lg space-y-6">
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="mb-5 flex items-center space-x-2 border-b border-slate-100 pb-3">
-          <Download className="h-5 w-5 text-sky-600" />
-          <h2 className="text-base font-semibold text-slate-800">仕訳帳CSVエクスポート</h2>
+      <div className="border-b border-border-strong bg-canvas p-6">
+        <div className="mb-5 flex items-center space-x-2 border-b border-border-strong pb-3">
+          <Download className="h-5 w-5 text-primary" />
+          <h2 className="text-base font-bold text-foreground">仕訳帳CSVエクスポート</h2>
         </div>
 
-        <p className="mb-4 text-xs leading-relaxed text-slate-500">
+        <p className="mb-4 text-xs leading-relaxed text-foreground-muted">
           指定年度の仕訳データをCSV形式でダウンロードします。
           <br />
           UTF-8（BOM付き）形式のため、Excel で直接開いても文字化けしません。
@@ -457,63 +444,55 @@ function ExportTab() {
 
         <div className="space-y-4">
           <div>
-            <label htmlFor="exportYear" className="mb-1 block text-xs font-medium text-slate-600">
+            <label htmlFor="exportYear" className="mb-1 block text-xs font-normal text-foreground">
               対象年度
             </label>
-            <select
+            <Select
               id="exportYear"
               value={year}
               onChange={(e) => {
                 setYear(e.target.value);
                 setSuccess(false);
               }}
-              className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm focus:border-sky-500 focus:outline-none"
+              className="text-sm"
             >
               {yearOptions.map((y) => (
                 <option key={y} value={y}>
                   {y}年度
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {error && (
-            <div className="flex items-start space-x-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+            <div className="flex items-start space-x-2 border-b border-border-strong bg-canvas p-3 text-xs text-primary">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <span>{error}</span>
             </div>
           )}
 
           {success && (
-            <div className="flex items-center space-x-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-700">
+            <div className="flex items-center space-x-2 border-b border-border-strong bg-canvas p-3 text-xs text-success">
               <CheckCircle2 className="h-4 w-4" />
               <span>CSVファイルをダウンロードしました</span>
             </div>
           )}
 
-          <button
+          <Button
             type="button"
             onClick={handleDownload}
             disabled={loading}
-            className={`flex w-full items-center justify-center space-x-2 rounded-lg px-4 py-2.5 text-sm font-medium text-white shadow-sm transition ${
-              loading
-                ? 'cursor-not-allowed bg-slate-400'
-                : 'bg-sky-600 hover:bg-sky-700 active:bg-sky-800'
-            }`}
+            className="flex w-full items-center justify-center space-x-2"
           >
-            {loading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Download className="h-4 w-4" />
-            )}
+            {loading ? <Loader2 className="h-4 w-4" /> : <Download className="h-4 w-4" />}
             <span>{loading ? 'ダウンロード中...' : 'CSVをダウンロード'}</span>
-          </button>
+          </Button>
         </div>
       </div>
 
       {/* CSV仕様説明 */}
-      <div className="rounded-lg border border-slate-100 bg-slate-50/60 p-4 text-[11px] leading-relaxed text-slate-500">
-        <p className="mb-1 font-medium text-slate-600">CSV出力仕様</p>
+      <div className="border-b border-border-strong bg-canvas p-4 text-micro leading-relaxed text-foreground-muted">
+        <p className="mb-1 font-normal text-foreground">CSV出力仕様</p>
         <ul className="list-inside list-disc space-y-0.5">
           <li>列: 取引日, 借方勘定科目, 借方金額, 貸方勘定科目, 貸方金額, 摘要, メモ</li>
           <li>文字コード: UTF-8（BOM付き）</li>
@@ -543,6 +522,14 @@ export default function HomePage() {
   const [editingEntry, setEditingEntry] = useState<JournalEntry | null>(null);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [updateLoading, setUpdateLoading] = useState(false);
+  const [saveFeedback, setSaveFeedback] = useState(0);
+
+  // 登録・編集に共通する1箇所だけで保存完了を知らせる。
+  useEffect(() => {
+    if (!saveFeedback) return;
+    const timer = window.setTimeout(() => setSaveFeedback(0), 3000);
+    return () => window.clearTimeout(timer);
+  }, [saveFeedback]);
 
   // 初回ログイン状態チェック
   useEffect(() => {
@@ -586,6 +573,7 @@ export default function HomePage() {
     setCreateLoading(true);
     try {
       await apiCreateEntry(input);
+      setSaveFeedback((count) => count + 1);
       await fetchEntries(filterYear);
     } finally {
       setCreateLoading(false);
@@ -603,6 +591,7 @@ export default function HomePage() {
     setUpdateLoading(true);
     try {
       await apiUpdateEntry(id, input);
+      setSaveFeedback((count) => count + 1);
       await fetchEntries(filterYear);
     } finally {
       setUpdateLoading(false);
@@ -630,9 +619,9 @@ export default function HomePage() {
   // 認証チェック中のローディング表示
   if (authChecking) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <div className="flex items-center space-x-2 text-slate-500">
-          <Loader2 className="h-5 w-5 animate-spin" />
+      <div className="flex min-h-screen items-center justify-center bg-canvas">
+        <div className="flex items-center space-x-2 text-foreground-muted">
+          <Loader2 className="h-5 w-5" />
           <span className="text-sm">読み込み中...</span>
         </div>
       </div>
@@ -645,10 +634,24 @@ export default function HomePage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100/50">
+    <div className="min-h-screen">
       <Header currentTab={currentTab} onTabChange={setCurrentTab} onLogout={handleLogout} />
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-3xl px-5 py-8 sm:px-10 sm:py-12">
+        <output
+          aria-live="polite"
+          className="pointer-events-none fixed inset-x-0 bottom-0 z-feedback text-sm text-success"
+        >
+          {saveFeedback > 0 && (
+            <span
+              key={saveFeedback}
+              className="save-feedback flex items-center justify-center gap-2 border-t border-border-strong bg-canvas py-3"
+            >
+              <CheckCircle2 className="h-4 w-4" />
+              仕訳を保存しました
+            </span>
+          )}
+        </output>
         {/* 仕訳帳タブ */}
         {currentTab === 'journal' && (
           <div className="space-y-6">
@@ -682,7 +685,7 @@ export default function HomePage() {
       </main>
 
       {/* フッター */}
-      <footer className="border-t border-slate-200 bg-white/60 py-4 text-center text-[11px] text-slate-400">
+      <footer className="border-t border-border-strong bg-canvas py-4 text-center text-micro text-foreground-muted">
         あおぞら申告 MVP — 個人事業主向け複式簿記・青色申告アプリ
       </footer>
     </div>

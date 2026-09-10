@@ -9,14 +9,44 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        aozora: {
-          50: '#f0f7ff',
-          100: '#e0effe',
-          200: '#b9dffe',
-          500: '#0284c7',
-          600: '#0369a1',
-          700: '#075985',
-        },
+        canvas: '#F5F5F1',
+        surface: '#FAFAF7',
+        'surface-upload': '#FCF8F6',
+        'surface-upload-hover': '#F8F0EC',
+        foreground: '#2B2E2A',
+        'foreground-muted': '#656960',
+        primary: '#7A3B2E',
+        'primary-hover': '#643025',
+        success: '#5C6E5A',
+        'border-default': '#E4E1D8',
+        'border-strong': '#C9CDC4',
+        'border-upload': '#C9B8B1',
+        selection: '#DCE1D6',
+      },
+      fontFamily: {
+        sans: ['"LINE Seed JP"', 'sans-serif'],
+        display: ['Unbounded', '"LINE Seed JP"', 'sans-serif'],
+        amount: ['Unbounded', '"LINE Seed JP"', 'sans-serif'],
+      },
+      spacing: {
+        field: '1.25rem',
+        section: '2.5rem',
+        'control-x': '0.75rem',
+        'control-y': '0.625rem',
+        'layout-x': '1.25rem',
+        'layout-x-wide': '2.5rem',
+      },
+      fontSize: {
+        micro: '0.6875rem',
+      },
+      minWidth: {
+        ledger: '47.5rem',
+      },
+      maxHeight: {
+        modal: '90vh',
+      },
+      zIndex: {
+        feedback: '60',
       },
     },
   },

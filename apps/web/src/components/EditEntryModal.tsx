@@ -7,10 +7,13 @@ import {
   validateJournalEntryInput,
 } from '@aozora/shared';
 import { AlertCircle, CheckCircle2, X } from 'lucide-react';
-import type React from 'react';
+import type { SyntheticEvent } from 'react';
 import { useEffect, useState } from 'react';
 import { AccountSelect } from './AccountSelect';
+import { Amount } from './Amount';
 import { ReceiptAttachment } from './ReceiptAttachment';
+import { Button } from './ui/Button';
+import { Input } from './ui/Input';
 
 interface EditEntryModalProps {
   entry: JournalEntry | null;
@@ -61,7 +64,7 @@ export function EditEntryModal({
   const isBalanced = numDebit > 0 && numDebit === numCredit;
   const difference = Math.abs(numDebit - numCredit);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (busy) return;
     setErrorMessage(null);
@@ -96,70 +99,63 @@ export function EditEntryModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
-      <div className="max-h-[90vh] overflow-y-auto w-full max-w-xl rounded-xl bg-white p-6 shadow-xl animate-in fade-in zoom-in-95">
-        <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
-          <h3 className="text-base font-semibold text-slate-800">仕訳の編集</h3>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={saving || isLoading}
-            className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-          >
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/30 p-4">
+      <div className="max-h-modal w-full max-w-xl overflow-y-auto bg-canvas p-6">
+        <div className="mb-4 flex items-center justify-between border-b border-border-strong pb-3">
+          <h3 className="text-base font-bold text-foreground">仕訳の編集</h3>
+          <Button type="button" onClick={onClose} disabled={saving || isLoading} variant="link">
             <X className="h-5 w-5" />
-          </button>
+          </Button>
         </div>
 
         {errorMessage && (
-          <div className="mb-4 rounded-lg bg-red-50 p-3 text-xs text-red-700 border border-red-200 flex items-start space-x-2">
-            <AlertCircle className="h-4 w-4 text-red-600 shrink-0 mt-0.5" />
+          <div className="mb-4 flex items-start space-x-2 border-b border-border-strong bg-canvas p-3 text-xs text-primary">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
             <span>{errorMessage}</span>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-6">
           <fieldset disabled={busy} className="space-y-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
                 <label
                   htmlFor="edit-entryDate"
-                  className="block text-xs font-medium text-slate-600 mb-1"
+                  className="mb-1 block text-xs font-normal text-foreground"
                 >
                   取引日
                 </label>
-                <input
+                <Input
                   id="edit-entryDate"
                   type="date"
                   value={entryDate}
                   onChange={(e) => setEntryDate(e.target.value)}
                   required
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-sky-500 focus:outline-none"
                 />
               </div>
               <div className="sm:col-span-2">
                 <label
                   htmlFor="edit-description"
-                  className="block text-xs font-medium text-slate-600 mb-1"
+                  className="mb-1 block text-xs font-normal text-foreground"
                 >
                   摘要
                 </label>
-                <input
+                <Input
                   id="edit-description"
                   type="text"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   required
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-sky-500 focus:outline-none"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 rounded-lg bg-slate-50 p-3.5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 bg-canvas p-3.5 sm:grid-cols-2">
               {/* 借方 */}
               <div className="space-y-2">
-                <span className="block text-xs font-bold text-sky-700">【借方】</span>
+                <span className="block text-xs font-bold text-primary">【借方】</span>
                 <div>
-                  <label htmlFor="edit-debitAccount" className="block text-xs text-slate-600 mb-1">
+                  <label htmlFor="edit-debitAccount" className="mb-1 block text-xs text-foreground">
                     科目
                   </label>
                   <AccountSelect
@@ -171,26 +167,29 @@ export function EditEntryModal({
                   />
                 </div>
                 <div>
-                  <label htmlFor="edit-debitAmount" className="block text-xs text-slate-600 mb-1">
+                  <label htmlFor="edit-debitAmount" className="mb-1 block text-xs text-foreground">
                     金額
                   </label>
-                  <input
+                  <Input
                     id="edit-debitAmount"
                     type="number"
                     min="1"
                     value={debitAmount}
                     onChange={(e) => setDebitAmount(e.target.value)}
                     required
-                    className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm font-mono focus:border-sky-500 focus:outline-none"
+                    className="font-amount"
                   />
                 </div>
               </div>
 
               {/* 貸方 */}
-              <div className="space-y-2 border-t border-slate-200 pt-3 sm:border-t-0 sm:border-l sm:pl-4 sm:pt-0">
-                <span className="block text-xs font-bold text-slate-700">【貸方】</span>
+              <div className="space-y-2 border-t border-border-strong pt-3 sm:border-t-0 sm:border-l sm:pl-4 sm:pt-0">
+                <span className="block text-xs font-bold text-foreground">【貸方】</span>
                 <div>
-                  <label htmlFor="edit-creditAccount" className="block text-xs text-slate-600 mb-1">
+                  <label
+                    htmlFor="edit-creditAccount"
+                    className="mb-1 block text-xs text-foreground"
+                  >
                     科目
                   </label>
                   <AccountSelect
@@ -202,32 +201,31 @@ export function EditEntryModal({
                   />
                 </div>
                 <div>
-                  <label htmlFor="edit-creditAmount" className="block text-xs text-slate-600 mb-1">
+                  <label htmlFor="edit-creditAmount" className="mb-1 block text-xs text-foreground">
                     金額
                   </label>
-                  <input
+                  <Input
                     id="edit-creditAmount"
                     type="number"
                     min="1"
                     value={creditAmount}
                     onChange={(e) => setCreditAmount(e.target.value)}
                     required
-                    className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm font-mono focus:border-sky-500 focus:outline-none"
+                    className="font-amount"
                   />
                 </div>
               </div>
             </div>
 
             <div>
-              <label htmlFor="edit-memo" className="block text-xs font-medium text-slate-600 mb-1">
+              <label htmlFor="edit-memo" className="mb-1 block text-xs font-normal text-foreground">
                 メモ
               </label>
-              <input
+              <Input
                 id="edit-memo"
                 type="text"
                 value={memo}
                 onChange={(e) => setMemo(e.target.value)}
-                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-sky-500 focus:outline-none"
               />
             </div>
 
@@ -240,36 +238,24 @@ export function EditEntryModal({
             <div className="flex items-center justify-between pt-2">
               <div>
                 {isBalanced ? (
-                  <span className="flex items-center space-x-1 text-xs text-emerald-700">
+                  <span className="flex items-center space-x-1 text-xs text-success">
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     <span>貸借一致 OK</span>
                   </span>
                 ) : (
-                  <span className="text-xs text-amber-700">
-                    差額: ¥{difference.toLocaleString()}
+                  <span className="text-xs text-primary">
+                    差額: <Amount value={-difference} />
                   </span>
                 )}
               </div>
 
               <div className="flex space-x-2">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="rounded-lg border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50"
-                >
+                <Button type="button" onClick={onClose} variant="ghost">
                   キャンセル
-                </button>
-                <button
-                  type="submit"
-                  disabled={isLoading || !isBalanced}
-                  className={`rounded-lg px-4 py-2 text-sm font-medium text-white shadow-sm transition ${
-                    isLoading || !isBalanced
-                      ? 'cursor-not-allowed bg-slate-400'
-                      : 'bg-sky-600 hover:bg-sky-700'
-                  }`}
-                >
+                </Button>
+                <Button type="submit" variant="compact" disabled={busy || !isBalanced}>
                   {saving || isLoading ? '領収書・仕訳を保存中...' : '更新する'}
-                </button>
+                </Button>
               </div>
             </div>
           </fieldset>

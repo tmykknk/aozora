@@ -3,10 +3,13 @@
 import { useReceiptAttachment } from '@/lib/use-receipt-attachment';
 import { type CreateJournalEntryInput, validateJournalEntryInput } from '@aozora/shared';
 import { AlertCircle, CheckCircle2, PlusCircle } from 'lucide-react';
-import type React from 'react';
+import type { SyntheticEvent } from 'react';
 import { useState } from 'react';
 import { AccountSelect } from './AccountSelect';
+import { Amount } from './Amount';
 import { ReceiptAttachment } from './ReceiptAttachment';
+import { Button } from './ui/Button';
+import { Input } from './ui/Input';
 
 interface JournalEntryFormProps {
   onSubmit: (input: CreateJournalEntryInput) => Promise<void>;
@@ -41,7 +44,7 @@ export function JournalEntryForm({ onSubmit, isLoading = false }: JournalEntryFo
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (busy) return;
     setErrorMessage(null);
@@ -80,24 +83,28 @@ export function JournalEntryForm({ onSubmit, isLoading = false }: JournalEntryFo
   };
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
-        <h2 className="flex items-center space-x-2 text-base font-semibold text-slate-800">
-          <PlusCircle className="h-5 w-5 text-sky-600" />
+    <div className="border-b border-border-strong py-8 sm:py-section">
+      <div className="mb-8 flex items-center justify-between">
+        <h2 className="flex items-center space-x-2 text-xl font-bold text-foreground">
+          <PlusCircle className="h-5 w-5 text-primary" />
           <span>新しい仕訳の登録</span>
         </h2>
         {/* リアルタイム貸借一致インジケーター */}
         {numDebit > 0 && (
           <div className="flex items-center space-x-1 text-xs">
             {isBalanced ? (
-              <span className="flex items-center space-x-1 rounded-full bg-emerald-50 px-2.5 py-1 font-medium text-emerald-700">
+              <span className="flex items-center space-x-1 bg-canvas px-2.5 py-1 font-normal text-success">
                 <CheckCircle2 className="h-3.5 w-3.5" />
-                <span>貸借一致 OK (¥{numDebit.toLocaleString()})</span>
+                <span>
+                  貸借一致 OK (<Amount value={numDebit} />)
+                </span>
               </span>
             ) : (
-              <span className="flex items-center space-x-1 rounded-full bg-amber-50 px-2.5 py-1 font-medium text-amber-700">
+              <span className="flex items-center space-x-1 bg-canvas px-2.5 py-1 font-normal text-primary">
                 <AlertCircle className="h-3.5 w-3.5" />
-                <span>貸借差額 ¥{difference.toLocaleString()}</span>
+                <span>
+                  貸借差額 <Amount value={-difference} />
+                </span>
               </span>
             )}
           </div>
@@ -105,61 +112,60 @@ export function JournalEntryForm({ onSubmit, isLoading = false }: JournalEntryFo
       </div>
 
       {errorMessage && (
-        <div className="mb-4 rounded-lg bg-red-50 p-3 text-xs text-red-700 border border-red-200 flex items-start space-x-2">
-          <AlertCircle className="h-4 w-4 text-red-600 shrink-0 mt-0.5" />
+        <div className="mb-4 flex items-start space-x-2 border-b border-border-strong bg-canvas p-3 text-xs text-primary">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
           <span>{errorMessage}</span>
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <fieldset disabled={busy} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-8">
+        <fieldset disabled={busy}>
           {/* 取引日 & 摘要 */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div>
-              <label htmlFor="entryDate" className="block text-xs font-medium text-slate-600 mb-1">
-                取引日 <span className="text-red-500">*</span>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+            <div className="mb-field sm:mb-0">
+              <label htmlFor="entryDate" className="mb-1 block text-xs font-normal text-foreground">
+                取引日 <span className="text-primary">*</span>
               </label>
-              <input
+              <Input
                 id="entryDate"
                 type="date"
                 value={entryDate}
                 onChange={(e) => setEntryDate(e.target.value)}
                 required
-                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500"
               />
             </div>
-            <div className="sm:col-span-2">
+            <div className="mb-field sm:col-span-2 sm:mb-0">
               <label
                 htmlFor="description"
-                className="block text-xs font-medium text-slate-600 mb-1"
+                className="mb-1 block text-xs font-normal text-foreground"
               >
-                摘要（内容） <span className="text-red-500">*</span>
+                摘要（内容） <span className="text-primary">*</span>
               </label>
-              <input
+              <Input
                 id="description"
                 type="text"
                 placeholder="例: AWS利用料、カフェ代、売上振込など"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 required
-                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-800 placeholder-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500"
+                className="placeholder:text-foreground-muted"
               />
             </div>
           </div>
 
           {/* 借方（左） & 貸方（右） */}
-          <div className="grid grid-cols-1 gap-4 rounded-lg bg-slate-50 p-3.5 sm:grid-cols-2">
+          <div className="mt-field grid grid-cols-1 gap-8 sm:grid-cols-2 sm:gap-0">
             {/* 借方 (Debit) */}
-            <div className="space-y-2">
-              <span className="block text-xs font-bold uppercase tracking-wider text-sky-700">
+            <div className="sm:pr-6">
+              <span className="block text-xs font-bold uppercase tracking-wider text-primary">
                 【借方】（左側: 資産の増加・費用の発生）
               </span>
-              <div>
+              <div className="mb-field mt-4">
                 <label
                   htmlFor="debitAccount"
-                  className="block text-xs font-medium text-slate-600 mb-1"
+                  className="mb-1 block text-xs font-normal text-foreground"
                 >
-                  勘定科目 <span className="text-red-500">*</span>
+                  勘定科目 <span className="text-primary">*</span>
                 </label>
                 <AccountSelect
                   id="debitAccount"
@@ -169,14 +175,14 @@ export function JournalEntryForm({ onSubmit, isLoading = false }: JournalEntryFo
                   required
                 />
               </div>
-              <div>
+              <div className="mb-field">
                 <label
                   htmlFor="debitAmount"
-                  className="block text-xs font-medium text-slate-600 mb-1"
+                  className="mb-1 block text-xs font-normal text-foreground"
                 >
-                  金額（円） <span className="text-red-500">*</span>
+                  金額（円） <span className="text-primary">*</span>
                 </label>
-                <input
+                <Input
                   id="debitAmount"
                   type="number"
                   min="1"
@@ -184,22 +190,22 @@ export function JournalEntryForm({ onSubmit, isLoading = false }: JournalEntryFo
                   value={debitAmount}
                   onChange={(e) => handleDebitAmountChange(e.target.value)}
                   required
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-800 font-mono focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500"
+                  className="font-amount"
                 />
               </div>
             </div>
 
             {/* 貸方 (Credit) */}
-            <div className="space-y-2 border-t border-slate-200 pt-3 sm:border-t-0 sm:border-l sm:pl-4 sm:pt-0">
-              <span className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+            <div className="border-t border-border-default pt-6 sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0">
+              <span className="block text-xs font-bold uppercase tracking-wider text-foreground">
                 【貸方】（右側: 資産の減少・収益の発生）
               </span>
-              <div>
+              <div className="mb-field mt-4">
                 <label
                   htmlFor="creditAccount"
-                  className="block text-xs font-medium text-slate-600 mb-1"
+                  className="mb-1 block text-xs font-normal text-foreground"
                 >
-                  勘定科目 <span className="text-red-500">*</span>
+                  勘定科目 <span className="text-primary">*</span>
                 </label>
                 <AccountSelect
                   id="creditAccount"
@@ -209,14 +215,14 @@ export function JournalEntryForm({ onSubmit, isLoading = false }: JournalEntryFo
                   required
                 />
               </div>
-              <div>
+              <div className="mb-field">
                 <label
                   htmlFor="creditAmount"
-                  className="block text-xs font-medium text-slate-600 mb-1"
+                  className="mb-1 block text-xs font-normal text-foreground"
                 >
-                  金額（円） <span className="text-red-500">*</span>
+                  金額（円） <span className="text-primary">*</span>
                 </label>
-                <input
+                <Input
                   id="creditAmount"
                   type="number"
                   min="1"
@@ -224,42 +230,34 @@ export function JournalEntryForm({ onSubmit, isLoading = false }: JournalEntryFo
                   value={creditAmount}
                   onChange={(e) => setCreditAmount(e.target.value)}
                   required
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-800 font-mono focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500"
+                  className="font-amount"
                 />
               </div>
             </div>
           </div>
 
           {/* 補足メモ */}
-          <div>
-            <label htmlFor="memo" className="block text-xs font-medium text-slate-600 mb-1">
+          <div className="mb-field">
+            <label htmlFor="memo" className="mb-1 block text-xs font-normal text-foreground">
               補足メモ（任意）
             </label>
-            <input
+            <Input
               id="memo"
               type="text"
               placeholder="インボイス登録番号、案件名、按分計算根拠など"
               value={memo}
               onChange={(e) => setMemo(e.target.value)}
-              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-800 placeholder-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500"
+              className="placeholder:text-foreground-muted"
             />
           </div>
 
           <ReceiptAttachment id="create-receipt" attachment={attachment} />
 
           {/* 送信ボタン */}
-          <div className="flex justify-end">
-            <button
-              type="submit"
-              disabled={isLoading || !isBalanced}
-              className={`rounded-lg px-5 py-2.5 text-sm font-medium text-white shadow-sm transition ${
-                isLoading || !isBalanced
-                  ? 'cursor-not-allowed bg-slate-400'
-                  : 'bg-sky-600 hover:bg-sky-700 active:bg-sky-800'
-              }`}
-            >
+          <div className="flex justify-end pt-2">
+            <Button type="submit" disabled={busy || !isBalanced}>
               {saving || isLoading ? '領収書・仕訳を保存中...' : '仕訳を登録する'}
-            </button>
+            </Button>
           </div>
         </fieldset>
       </form>
