@@ -295,3 +295,15 @@ AWS側での復旧手順・初回登録・実トークンの失効は本番導�
 - JSONリクエスト本文は復号後16KiBまで。型が異なる値、不正な日付・年度・期間・一覧件数・ページ送りトークンはAPIで400として拒否します。
 - CSVでは数式として解釈され得る文字（`= + - @`、全角相当文字、先頭タブ・改行など）で始まる文字列に、出力時だけアポストロフィを付けます。保存データ、数値、BOM、CRLF、列順は維持します。他ソフトへの取り込み時は、この接頭辞が残る場合があります。表計算ソフトによる再保存・再読込まで一律に安全性を保証する方式ではありません（[OWASPの説明](https://owasp.org/www-community/attacks/CSV_Injection)）。
 - Next.js配下を含むPostCSSは`pnpm-workspace.yaml`のoverrideで修正版8.5.28以降に統一しています。依存更新後は`pnpm audit`とビルドで確認します。
+
+---
+
+## 8. CSP・セキュリティヘッダー
+
+CloudFrontでは埋め込み禁止などのCSP、`X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、Strict-Transport-Security、Referrer-Policy、Permissions-Policyを付与します。
+
+スクリプト・スタイル・通信先のCSPは、CDKがビルド済みHTMLの`head`先頭へ追加します。Next.jsの初期化に必要なインラインスクリプトはHTMLごとのSHA-256ハッシュで許可し、`unsafe-inline`や`unsafe-eval`は使いません。Google FontsのCSS・フォント、QRコードのdata画像、領収書処理のblob画像を許可します。
+
+通信先は同一オリジン、このスタックのAPI Gateway、東京リージョンのCognito、ReceiptsBucketの`/receipts/`配下に限定します。API ID・バケット名はデプロイ時に解決します。CORSがCloudFrontを参照するため、接続先の指定をHTML側へ分けてCDKの循環依存を避けています。HTTPヘッダーとHTMLのCSPは両方が適用されます。
+
+反映時はフロントエンドをビルドしてからCDKをデプロイしてください。既存のBucketDeploymentでCSP付きHTMLと静的ファイルをまとめて配信し、CloudFrontのキャッシュを無効化します。`apps/web/out`の直接S3同期ではHTMLのCSPが付かないため、このデプロイ経路を使用してください。追加の環境変数はありません。`pnpm dev`には本番CSPを適用しません。

@@ -4,7 +4,13 @@ import { CfnOutput, Duration, RemovalPolicy, Stack, type StackProps } from 'aws-
 import { CorsHttpMethod, HttpApi, HttpMethod } from 'aws-cdk-lib/aws-apigatewayv2';
 import { HttpUserPoolAuthorizer } from 'aws-cdk-lib/aws-apigatewayv2-authorizers';
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
-import { Distribution, ViewerProtocolPolicy } from 'aws-cdk-lib/aws-cloudfront';
+import {
+  Distribution,
+  HeadersFrameOption,
+  HeadersReferrerPolicy,
+  ResponseHeadersPolicy,
+  ViewerProtocolPolicy,
+} from 'aws-cdk-lib/aws-cloudfront';
 import { S3BucketOrigin } from 'aws-cdk-lib/aws-cloudfront-origins';
 import { AccountRecovery, Mfa, UserPool, UserPoolClient } from 'aws-cdk-lib/aws-cognito';
 import {
@@ -18,8 +24,9 @@ import * as iam from 'aws-cdk-lib/aws-iam';
 import { Architecture, Runtime } from 'aws-cdk-lib/aws-lambda';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import { BlockPublicAccess, Bucket, BucketEncryption, HttpMethods } from 'aws-cdk-lib/aws-s3';
-import { BucketDeployment, Source } from 'aws-cdk-lib/aws-s3-deployment';
+import { BucketDeployment } from 'aws-cdk-lib/aws-s3-deployment';
 import type { Construct } from 'constructs';
+import { frontendSources } from './frontend-csp.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -119,10 +126,49 @@ export class AozoraStack extends Stack {
       removalPolicy: RemovalPolicy.RETAIN,
     });
 
+    // 静的配信にもCSPと基本的なブラウザ防御ヘッダーを常時付与する。
+    const securityHeadersPolicy = new ResponseHeadersPolicy(this, 'SecurityHeadersPolicy', {
+      securityHeadersBehavior: {
+        contentSecurityPolicy: {
+          // ハッシュと接続先はHTML側で指定し、CORSとの循環依存を避ける。
+          contentSecurityPolicy: [
+            "base-uri 'none'",
+            "object-src 'none'",
+            "frame-ancestors 'none'",
+            "form-action 'self'",
+            'upgrade-insecure-requests',
+          ].join('; '),
+          override: true,
+        },
+        contentTypeOptions: { override: true },
+        frameOptions: { frameOption: HeadersFrameOption.DENY, override: true },
+        referrerPolicy: {
+          referrerPolicy: HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN,
+          override: true,
+        },
+        strictTransportSecurity: {
+          accessControlMaxAge: Duration.days(365),
+          includeSubdomains: true,
+          preload: false,
+          override: true,
+        },
+      },
+      customHeadersBehavior: {
+        customHeaders: [
+          {
+            header: 'Permissions-Policy',
+            value: 'camera=(self), microphone=(), geolocation=()',
+            override: true,
+          },
+        ],
+      },
+    });
+
     this.distribution = new Distribution(this, 'FrontendDistribution', {
       defaultBehavior: {
         origin: S3BucketOrigin.withOriginAccessControl(this.frontendBucket),
         viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+        responseHeadersPolicy: securityHeadersPolicy,
       },
       defaultRootObject: 'index.html',
       errorResponses: [
@@ -139,14 +185,6 @@ export class AozoraStack extends Stack {
           ttl: Duration.minutes(5),
         },
       ],
-    });
-
-    // フロントエンドのビルド成果物をS3にアップロードし、CloudFrontのキャッシュも無効化する
-    new BucketDeployment(this, 'DeployFrontend', {
-      sources: [Source.asset(path.join(__dirname, '../../apps/web/out'))],
-      destinationBucket: this.frontendBucket,
-      distribution: this.distribution,
-      distributionPaths: ['/*'],
     });
 
     // =========================================================================
@@ -307,6 +345,18 @@ export class AozoraStack extends Stack {
       methods: [HttpMethod.GET],
       integration: lambdaIntegration,
       authorizer,
+    });
+
+    // 具体的な接続先をHTMLに埋め込む。配信・CORSの参照関係は変えない。
+    new BucketDeployment(this, 'DeployFrontend', {
+      sources: frontendSources(path.join(__dirname, '../../apps/web/out'), [
+        this.httpApi.apiEndpoint,
+        `https://cognito-idp.${this.region}.${this.urlSuffix}`,
+        `https://${this.receiptsBucket.bucketRegionalDomainName}/receipts/`,
+      ]),
+      destinationBucket: this.frontendBucket,
+      distribution: this.distribution,
+      distributionPaths: ['/*'],
     });
 
     // =========================================================================
