@@ -34,7 +34,7 @@ export function addDocumentCsp(html: string, connectSources: string[]): string {
     'upgrade-insecure-requests',
   ].join('; ');
   const attribute = policy.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-  // リソース読み込みより前に適用する。frame-ancestorsはHTTPヘッダーで設定する。
+  // リソース読み込みより前に適用する。埋め込み制限は管理ポリシーのX-Frame-Optionsに委ねる。
   return html.replace(
     /<head>/i,
     `<head><meta http-equiv="Content-Security-Policy" content="${attribute}">`,

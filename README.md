@@ -300,10 +300,45 @@ AWS側での復旧手順・初回登録・実トークンの失効は本番導�
 
 ## 8. CSP・セキュリティヘッダー
 
-CloudFrontでは埋め込み禁止などのCSP、`X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、Strict-Transport-Security、Referrer-Policy、Permissions-Policyを付与します。
+### 料金プラン利用中のWeb ACL関連付け
+
+CloudFrontの料金プランをコンソールで有効化した場合、既存のWeb ACL関連付けをCDKにも指定する必要があります。未指定のままDistributionを更新すると、ACLの解除と判断されてデプロイが拒否される場合があります。現在のACLを取得し、以下を開発者のローカルシェルで実行してください。スタックがロールバック中の場合は完了を待ち、`UPDATE_ROLLBACK_FAILED`の場合は先にCloudFormationで復旧してください。
+
+```bash
+aws sso login --profile aozora-admin
+export AWS_PROFILE=aozora-admin
+export AWS_REGION=ap-northeast-1
+
+(
+  distribution_id=$(aws cloudformation describe-stack-resources \
+    --stack-name AozoraStack \
+    --query "StackResources[?ResourceType=='AWS::CloudFront::Distribution'].PhysicalResourceId | [0]" \
+    --output text) || exit 1
+  web_acl_arn=$(aws cloudfront get-distribution-config \
+    --id "$distribution_id" \
+    --query 'DistributionConfig.WebACLId' --output text) || exit 1
+
+  if [[ "$web_acl_arn" != arn:aws:wafv2:us-east-1:*:global/webacl/*/* ]]; then
+    echo '既存Web ACL ARNを取得できません。CloudFrontの関連付けを確認してください。'
+    exit 1
+  fi
+
+  pnpm build &&
+  pnpm --filter @aozora/infra cdk diff --change-set=false &&
+  pnpm --filter @aozora/infra cdk deploy --parameters "ExistingCloudFrontWebAclArn=$web_acl_arn"
+)
+```
+
+このパラメータは既存ACLを参照するだけで、ACLの新規作成・置換や料金プランの変更は行いません。CloudFront用WAFのARNは`us-east-1`になりますが、アプリのリージョンは東京のままです。一度デプロイが成功すれば、通常のCDK更新では保存済みパラメータが再利用されます。料金プラン利用中は空文字で上書きしないでください。ACLがない新規環境では省略できます。
+
+### CSPの配信方法
+
+Freeプランはカスタムのレスポンスヘッダーポリシーに対応しないため、AWS管理の`SecurityHeadersPolicy`を利用します。料金プランのアップグレードは不要です（[プラン別機能](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/flat-rate-pricing-plan.html)）。
+
+この管理ポリシーは`X-Content-Type-Options: nosniff`、`X-Frame-Options: SAMEORIGIN`、Strict-Transport-Security、Referrer-Policy、X-XSS-Protectionを付与します。別オリジンからの埋め込みは禁止されますが、同一オリジンからは許可されます。独自のPermissions-PolicyおよびHTTPヘッダーのCSPは付与しません。`frame-ancestors`はHTMLのmetaでは機能しないため、metaには追加しません。
 
 スクリプト・スタイル・通信先のCSPは、CDKがビルド済みHTMLの`head`先頭へ追加します。Next.jsの初期化に必要なインラインスクリプトはHTMLごとのSHA-256ハッシュで許可し、`unsafe-inline`や`unsafe-eval`は使いません。Google FontsのCSS・フォント、QRコードのdata画像、領収書処理のblob画像を許可します。
 
-通信先は同一オリジン、このスタックのAPI Gateway、東京リージョンのCognito、ReceiptsBucketの`/receipts/`配下に限定します。API ID・バケット名はデプロイ時に解決します。CORSがCloudFrontを参照するため、接続先の指定をHTML側へ分けてCDKの循環依存を避けています。HTTPヘッダーとHTMLのCSPは両方が適用されます。
+通信先は同一オリジン、このスタックのAPI Gateway、東京リージョンのCognito、ReceiptsBucketの`/receipts/`配下に限定します。API ID・バケット名はデプロイ時に解決します。CORSがCloudFrontを参照するため、接続先の指定をHTML側へ分けてCDKの循環依存を避けています。HTMLのCSPと管理ポリシーのセキュリティヘッダーで保護します。
 
 反映時はフロントエンドをビルドしてからCDKをデプロイしてください。既存のBucketDeploymentでCSP付きHTMLと静的ファイルをまとめて配信し、CloudFrontのキャッシュを無効化します。`apps/web/out`の直接S3同期ではHTMLのCSPが付かないため、このデプロイ経路を使用してください。追加の環境変数はありません。`pnpm dev`には本番CSPを適用しません。

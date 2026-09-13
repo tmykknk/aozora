@@ -1,13 +1,21 @@
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CfnOutput, Duration, RemovalPolicy, Stack, type StackProps } from 'aws-cdk-lib';
+import {
+  Aws,
+  CfnCondition,
+  CfnOutput,
+  CfnParameter,
+  Duration,
+  Fn,
+  RemovalPolicy,
+  Stack,
+  type StackProps,
+} from 'aws-cdk-lib';
 import { CorsHttpMethod, HttpApi, HttpMethod } from 'aws-cdk-lib/aws-apigatewayv2';
 import { HttpUserPoolAuthorizer } from 'aws-cdk-lib/aws-apigatewayv2-authorizers';
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
 import {
   Distribution,
-  HeadersFrameOption,
-  HeadersReferrerPolicy,
   ResponseHeadersPolicy,
   ViewerProtocolPolicy,
 } from 'aws-cdk-lib/aws-cloudfront';
@@ -42,6 +50,19 @@ export class AozoraStack extends Stack {
 
   constructor(scope: Construct, id: string, props?: StackProps) {
     super(scope, id, props);
+
+    // コンソールで料金プランに紐付けられた既存ACLを、更新時も維持する。
+    const existingWebAclArn = new CfnParameter(this, 'ExistingCloudFrontWebAclArn', {
+      type: 'String',
+      default: '',
+      allowedPattern:
+        '^$|^arn:aws:wafv2:us-east-1:[0-9]{12}:global/webacl/[A-Za-z0-9_-]+/[0-9a-fA-F-]+$',
+      description:
+        'Currently associated CloudFront WAFv2 Web ACL ARN. Required for an existing pricing plan subscription.',
+    });
+    const hasExistingWebAcl = new CfnCondition(this, 'HasExistingCloudFrontWebAcl', {
+      expression: Fn.conditionNot(Fn.conditionEquals(existingWebAclArn.valueAsString, '')),
+    });
 
     // =========================================================================
     // 1. DynamoDB: JournalEntries テーブル
@@ -126,49 +147,17 @@ export class AozoraStack extends Stack {
       removalPolicy: RemovalPolicy.RETAIN,
     });
 
-    // 静的配信にもCSPと基本的なブラウザ防御ヘッダーを常時付与する。
-    const securityHeadersPolicy = new ResponseHeadersPolicy(this, 'SecurityHeadersPolicy', {
-      securityHeadersBehavior: {
-        contentSecurityPolicy: {
-          // ハッシュと接続先はHTML側で指定し、CORSとの循環依存を避ける。
-          contentSecurityPolicy: [
-            "base-uri 'none'",
-            "object-src 'none'",
-            "frame-ancestors 'none'",
-            "form-action 'self'",
-            'upgrade-insecure-requests',
-          ].join('; '),
-          override: true,
-        },
-        contentTypeOptions: { override: true },
-        frameOptions: { frameOption: HeadersFrameOption.DENY, override: true },
-        referrerPolicy: {
-          referrerPolicy: HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN,
-          override: true,
-        },
-        strictTransportSecurity: {
-          accessControlMaxAge: Duration.days(365),
-          includeSubdomains: true,
-          preload: false,
-          override: true,
-        },
-      },
-      customHeadersBehavior: {
-        customHeaders: [
-          {
-            header: 'Permissions-Policy',
-            value: 'camera=(self), microphone=(), geolocation=()',
-            override: true,
-          },
-        ],
-      },
-    });
-
     this.distribution = new Distribution(this, 'FrontendDistribution', {
+      webAclId: Fn.conditionIf(
+        hasExistingWebAcl.logicalId,
+        existingWebAclArn.valueAsString,
+        Aws.NO_VALUE,
+      ).toString(),
       defaultBehavior: {
         origin: S3BucketOrigin.withOriginAccessControl(this.frontendBucket),
         viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-        responseHeadersPolicy: securityHeadersPolicy,
+        // Freeプランではカスタムポリシー不可。CSPは配信HTML側で適用する。
+        responseHeadersPolicy: ResponseHeadersPolicy.SECURITY_HEADERS,
       },
       defaultRootObject: 'index.html',
       errorResponses: [
