@@ -5,8 +5,8 @@ import { EditEntryModal } from '@/components/EditEntryModal';
 import { Header, type TabType } from '@/components/Header';
 import { JournalEntryForm } from '@/components/JournalEntryForm';
 import { JournalEntryList } from '@/components/JournalEntryList';
+import { LoginPage } from '@/components/LoginPage';
 import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import {
   type ReportsSummaryResponse,
@@ -17,12 +17,7 @@ import {
   apiListEntries,
   apiUpdateEntry,
 } from '@/lib/api';
-import {
-  getValidIdToken,
-  isCognitoConfigured,
-  loginWithCognito,
-  logoutCognito,
-} from '@/lib/cognito';
+import { getValidIdToken, isCognitoConfigured, logoutCognito } from '@/lib/cognito';
 import type {
   BalanceSheet,
   CreateJournalEntryInput,
@@ -34,111 +29,12 @@ import {
   AlertCircle,
   CheckCircle2,
   Download,
-  FileText,
   Loader2,
-  LogIn,
   TrendingDown,
   TrendingUp,
 } from 'lucide-react';
-import type { ReactNode, SyntheticEvent } from 'react';
+import type { ReactNode } from 'react';
 import { useCallback, useEffect, useState } from 'react';
-
-// ============================================================
-// ログイン画面
-// ============================================================
-function LoginPage({ onLogin }: { onLogin: () => void }) {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-
-  const handleSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setError(null);
-    setLoading(true);
-
-    try {
-      await loginWithCognito(email, password);
-      onLogin();
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'ログインに失敗しました。認証情報を確認してください。',
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
-    <div className="flex min-h-screen items-center justify-center px-4">
-      <div className="w-full max-w-sm">
-        <div className="mb-8 text-center">
-          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center text-primary">
-            <FileText className="h-7 w-7" />
-          </div>
-          <h1 className="text-2xl font-bold text-foreground">あおぞら申告</h1>
-          <p className="mt-1 text-sm text-foreground-muted">個人事業主向け 複式簿記・青色申告</p>
-        </div>
-
-        <div className="border-b border-border-strong py-section">
-          {error && (
-            <div className="mb-4 flex items-start space-x-2 border-b border-border-strong bg-canvas p-3 text-xs text-primary">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label
-                htmlFor="login-email"
-                className="mb-1 block text-xs font-normal text-foreground"
-              >
-                メールアドレス
-              </label>
-              <Input
-                id="login-email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                autoComplete="email"
-                placeholder="user@example.com"
-                className="placeholder:text-foreground-muted"
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="login-password"
-                className="mb-1 block text-xs font-normal text-foreground"
-              >
-                パスワード
-              </label>
-              <Input
-                id="login-password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                autoComplete="current-password"
-                placeholder="••••••••"
-                className="placeholder:text-foreground-muted"
-              />
-            </div>
-            <Button
-              type="submit"
-              disabled={loading}
-              className="flex w-full items-center justify-center space-x-2"
-            >
-              {loading ? <Loader2 className="h-4 w-4" /> : <LogIn className="h-4 w-4" />}
-              <span>{loading ? 'ログイン中...' : 'ログイン'}</span>
-            </Button>
-          </form>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 // ============================================================
 // BS/PL レポート表示コンポーネント
@@ -508,6 +404,8 @@ function ExportTab() {
 // メインアプリケーション
 // ============================================================
 export default function HomePage() {
+  const [logoutNotice, setLogoutNotice] = useState<string>();
+  const [loggingOut, setLoggingOut] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
   const [authChecking, setAuthChecking] = useState(true);
   const [currentTab, setCurrentTab] = useState<TabType>('journal');
@@ -605,10 +503,23 @@ export default function HomePage() {
   };
 
   // ハンドラ: ログアウト
-  const handleLogout = () => {
-    logoutCognito();
-    setAuthenticated(false);
-    setEntries([]);
+  const handleLogout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    setLogoutNotice(undefined);
+    try {
+      await logoutCognito();
+    } catch {
+      setLogoutNotice(
+        'この端末からログアウトしましたが、通信エラーによりサーバー側のトークン失効を確認できませんでした。漏洩が心配な場合は管理者による全セッション失効を行ってください。',
+      );
+    } finally {
+      setAuthenticated(false);
+      setEntries([]);
+      setEditingEntry(null);
+      setEditModalOpen(false);
+      setLoggingOut(false);
+    }
   };
 
   // ハンドラ: ログイン成功
@@ -630,7 +541,7 @@ export default function HomePage() {
 
   // 未認証ならログイン画面を表示
   if (!authenticated) {
-    return <LoginPage onLogin={handleLoginSuccess} />;
+    return <LoginPage onLogin={handleLoginSuccess} notice={logoutNotice} />;
   }
 
   return (

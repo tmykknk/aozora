@@ -207,3 +207,71 @@ CDKやエージェントが実行するコマンドも、このプロファイ�
    NEXT_PUBLIC_COGNITO_USER_POOL_ID=ap-northeast-1_xxxxxxxxx
    NEXT_PUBLIC_COGNITO_CLIENT_ID=xxxxxxxxxxxxxxxxxxxxxxxxxx
    ```
+
+---
+
+## 5. MFAの導入・運用
+
+ログインはパスワードと認証アプリのTOTP（6桁）を使用します。SMSは使用しません。
+新しい環境変数・AWSリソースの追加はありません。
+
+### 導入
+
+1. フロントエンドをビルドし、SSO認証後にCDK差分を確認してデプロイします。User Pool・クライアントの置換がないことを確認してください。
+2. 既存セッションはMFAを後付けしても再認証されません。`<POOL_ID>` や `<USERNAME>` を文字どおり入力せず、CDK出力の実値に置き換えて実行してください。例:
+
+   ```sh
+   export USER_POOL_ID='ap-northeast-1_XXXXXXXXX'
+   export COGNITO_USERNAME='登録済みユーザーのUsername'
+   aws cognito-idp admin-user-global-sign-out \
+     --user-pool-id "$USER_POOL_ID" \
+     --username "$COGNITO_USERNAME" \
+     --region ap-northeast-1
+   ```
+
+   Usernameが分からない場合は、対象プールを指定して次で確認できます（表示された `Username` を使います）。
+
+   ```sh
+   aws cognito-idp list-users \
+     --user-pool-id "$USER_POOL_ID" \
+     --region ap-northeast-1 \
+     --query 'Users[].{Username:Username,Email:Attributes[?Name==`email`].Value|[0]}' \
+     --output table
+   ```
+3. ブラウザからログアウトしてログインし直します。認証アプリ未登録の場合は、画面のQRコードを認証アプリで読み取り、6桁のコードを入力します。QRコードを読めない場合は、表示されるセットアップキーを時間ベース（TOTP）として手動登録します。
+4. 一度ログアウトし、次回ログインで認証コードが要求されることを確認します。誤ったコードではログインできないことも確認してください。
+
+セットアップキーやコードをログ・スクリーンショット・リポジトリに保存しないでください。
+初回の仮パスワード変更は従来どおり管理者側で行います。
+
+### ログアウトと有効期限
+
+ログアウト時はSDK経由でRefresh Tokenを失効し、端末内のトークンも削除します。
+通信失敗時も端末内は削除し、失効を確認できなかったことをログイン画面に表示します。
+別端末を含む全セッションの失効は上記の管理者コマンドで行います。
+
+新規発行するID Token・Access Tokenの有効期間は5分、Refresh Tokenは1日です。
+API GatewayのJWT AuthorizerはCognitoの失効状態を問い合わせないため、発行済みJWTは期限まで使用できる場合があります。
+変更前のトークンの期限は遡って短縮されません。導入時は旧トークンの有効期限が切れるまでの時間も考慮してください。
+発行済み領収書URLも期限（300秒）まで使用できます。
+
+### 認証アプリを紛失した場合
+
+復旧には開発者のAWS SSO管理アクセスを使用します。メールでのパスワード再設定だけではMFAは解除されません。
+管理者が本人を確認し、全セッションを失効してから、対象ユーザーのSoftware Token MFA設定を解除します。
+
+```sh
+aws cognito-idp admin-set-user-mfa-preference \
+  --user-pool-id "$USER_POOL_ID" --username "$COGNITO_USERNAME" \
+  --software-token-mfa-settings Enabled=false,PreferredMfa=false \
+  --region ap-northeast-1
+```
+
+次のパスワードログインで認証アプリを再登録します。User Pool全体のMFA必須設定は解除しません。
+AWS側での復旧手順・初回登録・実トークンの失効は本番導入時に開発者が確認してください。
+
+### ローカルのセッションを消す
+
+ローカル画面も接続先Cognitoの設定に従います。MFAの確認はCDK設定をデプロイした後、通常のログイン画面で行ってください。
+
+通常はアプリのログアウトを使用します。ブラウザだけ初期化する場合は、開発者ツールのApplication → Local Storage → localhost:3000で、`CognitoIdentityServiceProvider.`から始まるキーを削除し再読み込みします。これはサーバー側の失効ではありません。認証アプリの登録も解除されません。

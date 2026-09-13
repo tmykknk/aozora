@@ -21,7 +21,16 @@ export function isCognitoConfigured(): boolean {
   );
 }
 
-export async function loginWithCognito(email: string, pass: string): Promise<string> {
+export type LoginResult =
+  | { step: 'complete' }
+  | {
+      step: 'totp' | 'setup';
+      secret?: string;
+      accountName?: string;
+      verify: (code: string) => Promise<void>;
+    };
+
+export async function loginWithCognito(email: string, pass: string): Promise<LoginResult> {
   if (!userPool) {
     throw new Error('Cognito の環境変数が設定されていません');
   }
@@ -38,10 +47,27 @@ export async function loginWithCognito(email: string, pass: string): Promise<str
 
   return new Promise((resolve, reject) => {
     cognitoUser.authenticateUser(authDetails, {
-      onSuccess: (session: CognitoUserSession) => {
-        const idToken = session.getIdToken().getJwtToken();
-        resolve(idToken);
-      },
+      onSuccess: () => resolve({ step: 'complete' }),
+      totpRequired: () =>
+        resolve({
+          step: 'totp',
+          verify: (code) => verifyTotp(cognitoUser, code, false),
+        }),
+      mfaSetup: () =>
+        cognitoUser.associateSoftwareToken({
+          associateSecretCode: (secret) =>
+            resolve({
+              step: 'setup',
+              secret,
+              accountName: email,
+              verify: (code) => verifyTotp(cognitoUser, code, true),
+            }),
+          onFailure: reject,
+        }),
+      mfaRequired: () =>
+        reject(new Error('認証方式が一致しません。管理者にTOTP設定を確認してください。')),
+      selectMFAType: () =>
+        reject(new Error('認証方式が一致しません。管理者にTOTP設定を確認してください。')),
       onFailure: (err) => {
         reject(err);
       },
@@ -53,6 +79,17 @@ export async function loginWithCognito(email: string, pass: string): Promise<str
         );
       },
     });
+  });
+}
+
+// チャレンジ中のユーザーはメモリ内に保持し、コード確認後だけログインを完了する。
+function verifyTotp(user: CognitoUser, code: string, setup: boolean): Promise<void> {
+  if (!/^\d{6}$/.test(code))
+    return Promise.reject(new Error('6桁の認証コードを入力してください。'));
+  return new Promise((resolve, reject) => {
+    const callbacks = { onSuccess: () => resolve(), onFailure: reject };
+    if (setup) user.verifySoftwareToken(code, 'あおぞら申告', callbacks);
+    else user.sendMFACode(code, callbacks, 'SOFTWARE_TOKEN_MFA');
   });
 }
 
@@ -78,11 +115,15 @@ export async function getValidIdToken(): Promise<string | null> {
   });
 }
 
-export function logoutCognito(): void {
-  if (userPool) {
-    const currentUser = userPool.getCurrentUser();
-    if (currentUser) {
-      currentUser.signOut();
-    }
+export async function logoutCognito(): Promise<void> {
+  const user = userPool?.getCurrentUser();
+  if (!user) return;
+  try {
+    await new Promise<void>((resolve, reject) => {
+      user.signOut((error?: unknown) => (error ? reject(error) : resolve()));
+    });
+  } finally {
+    // 通信失敗時も、この端末にトークンを残さない。
+    user.signOut();
   }
 }
