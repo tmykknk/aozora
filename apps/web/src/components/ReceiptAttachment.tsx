@@ -22,7 +22,7 @@ export function ReceiptAttachment({
       {existingKey && <ReceiptViewButton receiptKey={existingKey} />}
       <label
         htmlFor={`${id}-file`}
-        className="flex cursor-pointer items-center gap-3 border border-dashed border-border-upload bg-surface-upload px-4 py-4 text-foreground hover:bg-surface-upload-hover"
+        className="flex cursor-pointer justify-center items-center gap-3 border border-dashed border-border-upload bg-surface-upload px-4 py-4 text-foreground hover:bg-surface-upload-hover"
       >
         <Upload className="h-5 w-5 shrink-0 text-primary" />
         <span>
