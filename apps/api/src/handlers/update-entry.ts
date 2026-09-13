@@ -1,6 +1,5 @@
 import {
   type JournalEntry,
-  type UpdateJournalEntryInput,
   formatSortKey,
   normalizeAccountCode,
   validateJournalEntryInput,
@@ -9,6 +8,7 @@ import { GetCommand, PutCommand, QueryCommand, TransactWriteCommand } from '@aws
 import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from 'aws-lambda';
 import { TABLE_NAME, docClient } from '../db/client.js';
 import { extractUserId } from '../utils/auth.js';
+import { isValidEntryId, parseRequestBody } from '../utils/input.js';
 import { isOwnedReceiptKey } from '../utils/receipts.js';
 import { errorResponse, jsonResponse } from '../utils/response.js';
 
@@ -21,7 +21,7 @@ export async function handleUpdateEntry(
   }
 
   const entryId = event.pathParameters?.id;
-  if (!entryId) {
+  if (!entryId || !isValidEntryId(entryId)) {
     return errorResponse(400, '仕訳ID (id) が指定されていません');
   }
 
@@ -29,24 +29,21 @@ export async function handleUpdateEntry(
     return errorResponse(400, 'リクエストボディが空です');
   }
 
-  let input: UpdateJournalEntryInput;
+  let body: unknown;
   try {
-    input = JSON.parse(event.body) as UpdateJournalEntryInput;
+    body = parseRequestBody(event);
   } catch {
     return errorResponse(400, 'リクエストボディが有効なJSONではありません');
   }
 
   // 入力バリデーション
-  if (
-    !input ||
-    typeof input !== 'object' ||
-    (input.receiptKey !== undefined && !isOwnedReceiptKey(input.receiptKey, userId))
-  ) {
-    return errorResponse(400, '入力値または領収書キーが不正です');
-  }
-  const validation = validateJournalEntryInput(input);
+  const validation = validateJournalEntryInput(body);
   if (!validation.isValid) {
     return errorResponse(400, '仕訳入力値に不備があります', validation.errors);
+  }
+  const input = validation.input;
+  if (input.receiptKey !== undefined && !isOwnedReceiptKey(input.receiptKey, userId)) {
+    return errorResponse(400, '領収書キーが不正です');
   }
 
   // 書き込み直前に必ず勘定科目コードを正規化

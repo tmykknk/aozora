@@ -5,6 +5,10 @@ packages:
   - "packages/*"  # 共有コード(shared)
 
 # postinstallスクリプトの実行を許可するパッケージ（デフォルトは全ブロック）
+overrides:
+  # Next.js 15の固定依存も修正版へ統一する。
+  postcss: ^8.5.28
+
 allowBuilds:
   "@biomejs/biome": true
   esbuild: true

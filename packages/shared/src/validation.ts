@@ -55,7 +55,7 @@ export function getDateRangeSortKeyRange(
  * 日付文字列が yyyy-mm-dd 形式かつ有効な日付かを検証する
  */
 export function isValidDateString(dateStr: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr) || dateStr.startsWith('0000-')) {
     return false;
   }
   const date = new Date(dateStr);
@@ -76,10 +76,57 @@ export interface ValidationError {
  * 4. 借方金額・貸方金額が1以上の整数であること
  * 5. 借方金額と貸方金額が完全に一致すること（debitAmount === creditAmount）
  */
-export function validateJournalEntryInput(
-  input: CreateJournalEntryInput | UpdateJournalEntryInput,
-): { isValid: boolean; errors: ValidationError[] } {
+export function validateJournalEntryInput(input: unknown):
+  | {
+      isValid: true;
+      errors: ValidationError[];
+      input: CreateJournalEntryInput & UpdateJournalEntryInput;
+    }
+  | { isValid: false; errors: ValidationError[] } {
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) {
+    return {
+      isValid: false,
+      errors: [{ field: 'body', message: '仕訳はオブジェクトで指定してください。' }],
+    };
+  }
+  const value = input as Record<string, unknown>;
+  return validateJournalFields(value);
+}
+
+export const MAX_DESCRIPTION_LENGTH = 500;
+export const MAX_MEMO_LENGTH = 2000;
+
+function validateJournalFields(
+  input: Record<string, unknown>,
+): ReturnType<typeof validateJournalEntryInput> {
   const errors: ValidationError[] = [];
+  if (typeof input.description === 'string' && input.description.length > MAX_DESCRIPTION_LENGTH) {
+    errors.push({
+      field: 'description',
+      message: `摘要は${MAX_DESCRIPTION_LENGTH}文字以下で入力してください。`,
+    });
+  }
+  if (
+    input.memo !== undefined &&
+    (typeof input.memo !== 'string' || input.memo.length > MAX_MEMO_LENGTH)
+  ) {
+    errors.push({
+      field: 'memo',
+      message: `メモは${MAX_MEMO_LENGTH}文字以下の文字列で入力してください。`,
+    });
+  }
+  if (
+    input.currentEntryDate !== undefined &&
+    (typeof input.currentEntryDate !== 'string' || !isValidDateString(input.currentEntryDate))
+  ) {
+    errors.push({ field: 'currentEntryDate', message: '更新前の取引日が不正です。' });
+  }
+  if (
+    input.receiptKey !== undefined &&
+    (typeof input.receiptKey !== 'string' || input.receiptKey.length > 1024)
+  ) {
+    errors.push({ field: 'receiptKey', message: '領収書キーが不正です。' });
+  }
 
   // 1. 取引日検証
   if (!input.entryDate || typeof input.entryDate !== 'string') {
@@ -130,7 +177,7 @@ export function validateJournalEntryInput(
 
   // 4. 金額検証
   const isPositiveInteger = (val: unknown): val is number =>
-    typeof val === 'number' && Number.isInteger(val) && val > 0;
+    typeof val === 'number' && Number.isSafeInteger(val) && val > 0;
 
   if (!isPositiveInteger(input.debitAmount)) {
     errors.push({
@@ -158,8 +205,10 @@ export function validateJournalEntryInput(
     });
   }
 
+  if (errors.length) return { isValid: false, errors };
   return {
-    isValid: errors.length === 0,
+    isValid: true,
     errors,
+    input: input as unknown as CreateJournalEntryInput & UpdateJournalEntryInput,
   };
 }

@@ -9,6 +9,14 @@ function escapeCsvCell(val: string | number | undefined | null): string {
     return '';
   }
   const str = String(val);
+  // 数式の開始文字（全角・先頭空白を含む）は文字列として出力する。
+  if (
+    typeof val === 'string' &&
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: 制御文字で数式の先頭判定を回避する入力を検出する。
+    (/^[\s\u0000-\u001f]*[=+\-@＝＋－＠]/u.test(str) || /^[\t\r\n]/.test(str))
+  ) {
+    return `"'${str.replace(/"/g, '""')}"`;
+  }
   if (str.includes(',') || str.includes('"') || str.includes('\n') || str.includes('\r')) {
     return `"${str.replace(/"/g, '""')}"`;
   }

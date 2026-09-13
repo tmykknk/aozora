@@ -8,6 +8,7 @@ import { QueryCommand } from '@aws-sdk/lib-dynamodb';
 import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from 'aws-lambda';
 import { TABLE_NAME, docClient } from '../db/client.js';
 import { extractUserId } from '../utils/auth.js';
+import { isValidPeriod } from '../utils/input.js';
 import { csvResponse, errorResponse } from '../utils/response.js';
 
 export async function handleExportCsv(
@@ -20,6 +21,9 @@ export async function handleExportCsv(
 
   const queryParams = event.queryStringParameters || {};
   const { year, startDate, endDate } = queryParams;
+  if (!isValidPeriod(queryParams) || (startDate === undefined) !== (endDate === undefined)) {
+    return errorResponse(400, '年度、または開始日と終了日の両方を指定してください');
+  }
 
   let startSk: string;
   let endSk: string;

@@ -4,6 +4,7 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from 'aws-lambda';
 import { ulid } from 'ulid';
 import { extractUserId } from '../utils/auth.js';
+import { parseRequestBody } from '../utils/input.js';
 import { receiptsClient } from '../utils/receipts.js';
 import { errorResponse, jsonResponse } from '../utils/response.js';
 
@@ -16,10 +17,7 @@ export async function handleReceiptUploadUrl(
   // Base64のイベントも復号してから、unknownとして入力を検証する。
   let input: unknown;
   try {
-    const body = event.isBase64Encoded
-      ? Buffer.from(event.body ?? '', 'base64').toString('utf8')
-      : (event.body ?? '');
-    input = JSON.parse(body);
+    input = parseRequestBody(event);
   } catch {
     return errorResponse(400, 'リクエストボディが有効なJSONではありません');
   }

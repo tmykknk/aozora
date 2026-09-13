@@ -3,6 +3,7 @@ import { QueryCommand } from '@aws-sdk/lib-dynamodb';
 import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from 'aws-lambda';
 import { TABLE_NAME, docClient } from '../db/client.js';
 import { extractUserId } from '../utils/auth.js';
+import { isValidPeriod, parseNextToken } from '../utils/input.js';
 import { errorResponse, jsonResponse } from '../utils/response.js';
 
 export async function handleListEntries(
@@ -16,7 +17,10 @@ export async function handleListEntries(
   const queryParams = event.queryStringParameters || {};
   const { startDate, endDate, year, nextToken, limit } = queryParams;
 
-  const parsedLimit = limit ? Math.min(Math.max(Number.parseInt(limit, 10), 1), 100) : 100;
+  if (!isValidPeriod(queryParams)) return errorResponse(400, '年度・日付範囲が不正です');
+  if (limit !== undefined && !/^(?:[1-9][0-9]?|100)$/.test(limit))
+    return errorResponse(400, 'limitは1〜100の整数で指定してください');
+  const parsedLimit = limit === undefined ? 100 : Number(limit);
 
   // GSIなし: PK (userId) と SK (sk = entryDate#entryId) の範囲条件でクエリ
   let keyConditionExpression = 'userId = :userId';
@@ -43,9 +47,9 @@ export async function handleListEntries(
   }
 
   let exclusiveStartKey: Record<string, unknown> | undefined;
-  if (nextToken) {
+  if (nextToken !== undefined) {
     try {
-      exclusiveStartKey = JSON.parse(Buffer.from(nextToken, 'base64url').toString('utf-8'));
+      exclusiveStartKey = parseNextToken(nextToken, userId);
     } catch {
       return errorResponse(400, '無効な nextToken です');
     }

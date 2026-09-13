@@ -8,6 +8,7 @@ import { QueryCommand } from '@aws-sdk/lib-dynamodb';
 import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from 'aws-lambda';
 import { TABLE_NAME, docClient } from '../db/client.js';
 import { extractUserId } from '../utils/auth.js';
+import { isValidYear } from '../utils/input.js';
 import { errorResponse, jsonResponse } from '../utils/response.js';
 
 export async function handleReportsSummary(
@@ -18,7 +19,8 @@ export async function handleReportsSummary(
     return errorResponse(401, '認証が必要です（有効なトークンがありません）');
   }
 
-  const year = event.queryStringParameters?.year || new Date().getFullYear().toString();
+  const year = event.queryStringParameters?.year ?? new Date().getFullYear().toString();
+  if (!isValidYear(year)) return errorResponse(400, '年度は4桁で指定してください');
 
   const { startKey, endKey } = getYearSortKeyRange(year);
 

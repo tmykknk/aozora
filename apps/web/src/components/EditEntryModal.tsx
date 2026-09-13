@@ -3,6 +3,8 @@
 import { useReceiptAttachment } from '@/lib/use-receipt-attachment';
 import {
   type JournalEntry,
+  MAX_DESCRIPTION_LENGTH,
+  MAX_MEMO_LENGTH,
   type UpdateJournalEntryInput,
   validateJournalEntryInput,
 } from '@aozora/shared';
@@ -59,9 +61,9 @@ export function EditEntryModal({
 
   if (!isOpen || !entry) return null;
 
-  const numDebit = Number.parseInt(debitAmount, 10) || 0;
-  const numCredit = Number.parseInt(creditAmount, 10) || 0;
-  const isBalanced = numDebit > 0 && numDebit === numCredit;
+  const numDebit = Number(debitAmount);
+  const numCredit = Number(creditAmount);
+  const isBalanced = Number.isSafeInteger(numDebit) && numDebit > 0 && numDebit === numCredit;
   const difference = Math.abs(numDebit - numCredit);
 
   const handleSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
@@ -142,6 +144,7 @@ export function EditEntryModal({
                 </label>
                 <Input
                   id="edit-description"
+                  maxLength={MAX_DESCRIPTION_LENGTH}
                   type="text"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
@@ -223,6 +226,7 @@ export function EditEntryModal({
               </label>
               <Input
                 id="edit-memo"
+                maxLength={MAX_MEMO_LENGTH}
                 type="text"
                 value={memo}
                 onChange={(e) => setMemo(e.target.value)}

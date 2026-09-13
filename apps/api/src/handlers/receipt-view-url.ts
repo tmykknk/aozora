@@ -2,6 +2,7 @@ import { GetObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from 'aws-lambda';
 import { extractUserId } from '../utils/auth.js';
+import { parseRequestBody } from '../utils/input.js';
 import { isOwnedReceiptKey, receiptsClient } from '../utils/receipts.js';
 import { errorResponse, jsonResponse } from '../utils/response.js';
 
@@ -12,11 +13,7 @@ export async function handleReceiptViewUrl(
   if (!userId) return errorResponse(401, '認証が必要です');
   let input: unknown;
   try {
-    input = JSON.parse(
-      event.isBase64Encoded
-        ? Buffer.from(event.body ?? '', 'base64').toString('utf8')
-        : (event.body ?? ''),
-    );
+    input = parseRequestBody(event);
   } catch {
     return errorResponse(400, 'リクエストボディが有効なJSONではありません');
   }

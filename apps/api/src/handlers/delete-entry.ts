@@ -1,8 +1,9 @@
-import { type JournalEntry, formatSortKey } from '@aozora/shared';
+import { type JournalEntry, formatSortKey, isValidDateString } from '@aozora/shared';
 import { DeleteCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from 'aws-lambda';
 import { TABLE_NAME, docClient } from '../db/client.js';
 import { extractUserId } from '../utils/auth.js';
+import { isValidEntryId } from '../utils/input.js';
 import { errorResponse, jsonResponse } from '../utils/response.js';
 
 export async function handleDeleteEntry(
@@ -14,11 +15,13 @@ export async function handleDeleteEntry(
   }
 
   const entryId = event.pathParameters?.id;
-  if (!entryId) {
+  if (!entryId || !isValidEntryId(entryId)) {
     return errorResponse(400, '仕訳ID (id) が指定されていません');
   }
 
   const entryDate = event.queryStringParameters?.entryDate;
+  if (entryDate !== undefined && !isValidDateString(entryDate))
+    return errorResponse(400, '取引日が不正です');
   let targetSk: string | undefined;
 
   if (entryDate) {

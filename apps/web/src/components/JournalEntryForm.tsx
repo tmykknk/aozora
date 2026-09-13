@@ -1,7 +1,12 @@
 'use client';
 
 import { useReceiptAttachment } from '@/lib/use-receipt-attachment';
-import { type CreateJournalEntryInput, validateJournalEntryInput } from '@aozora/shared';
+import {
+  type CreateJournalEntryInput,
+  MAX_DESCRIPTION_LENGTH,
+  MAX_MEMO_LENGTH,
+  validateJournalEntryInput,
+} from '@aozora/shared';
 import { AlertCircle, CheckCircle2, PlusCircle } from 'lucide-react';
 import type { SyntheticEvent } from 'react';
 import { useState } from 'react';
@@ -31,9 +36,9 @@ export function JournalEntryForm({ onSubmit, isLoading = false }: JournalEntryFo
   const [saving, setSaving] = useState(false);
   const busy = isLoading || saving || attachment.processing;
 
-  const numDebit = Number.parseInt(debitAmount, 10) || 0;
-  const numCredit = Number.parseInt(creditAmount, 10) || 0;
-  const isBalanced = numDebit > 0 && numDebit === numCredit;
+  const numDebit = Number(debitAmount);
+  const numCredit = Number(creditAmount);
+  const isBalanced = Number.isSafeInteger(numDebit) && numDebit > 0 && numDebit === numCredit;
   const difference = Math.abs(numDebit - numCredit);
 
   // 借方金額を入力した時、貸方金額が未入力または同額だった場合は自動補完
@@ -143,6 +148,7 @@ export function JournalEntryForm({ onSubmit, isLoading = false }: JournalEntryFo
               </label>
               <Input
                 id="description"
+                maxLength={MAX_DESCRIPTION_LENGTH}
                 type="text"
                 placeholder="例: AWS利用料、カフェ代、売上振込など"
                 value={description}
@@ -243,6 +249,7 @@ export function JournalEntryForm({ onSubmit, isLoading = false }: JournalEntryFo
             </label>
             <Input
               id="memo"
+              maxLength={MAX_MEMO_LENGTH}
               type="text"
               placeholder="インボイス登録番号、案件名、按分計算根拠など"
               value={memo}
