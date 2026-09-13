@@ -33,7 +33,7 @@ flowchart LR
         APIGW[API Gateway<br/>HTTP API]
         Lambda[Lambda<br/>APIハンドラ]
         DDB[(DynamoDB<br/>JournalEntries)]
-        S3R[(S3<br/>領収書・将来拡張)]
+        S3R[(S3<br/>領収書)]
     end
 
     User -- "①サイト閲覧 HTTPS" --> CF
@@ -43,7 +43,8 @@ flowchart LR
     APIGW -- "JWT検証" --> Cognito
     APIGW --> Lambda
     Lambda --> DDB
-    Lambda -.将来拡張.-> S3R
+    Lambda -.署名付きURL発行.-> S3R
+    User -- "署名付きURLでPUT / GET" --> S3R
 ```
 
 ### 各サービスの役割
@@ -56,7 +57,7 @@ flowchart LR
 | **API Gateway（HTTP API）** | バックエンドAPIの入口。全ルートにCognito Authorizerを設定し、有効なJWTを持つリクエストだけをLambdaに通す |
 | **Lambda** | 実際の処理を行う部分（仕訳のCRUD、BS/PL集計、CSVエクスポート）。リクエストが来たときだけ起動し、普段は課金されない |
 | **DynamoDB** | 仕訳データの保存先（`JournalEntries`テーブル1つ）。無料枠に収まるよう容量固定・GSIなしで設計 |
-| **S3（領収書用）** | 将来、領収書などの添付ファイルを保存する予定の非公開バケット（MVPでは未使用） |
+| **S3（領収書用）** | 仕訳に添付する領収書を保管する非公開バケット。ブラウザから署名付きURLでアップロードする |
 | **CDK** | 上記すべてのAWSリソースをコードで定義し、`cdk deploy`で一括構築・更新するためのツール（AWSコンソールでの手作業を排除） |
 
 ### リクエストの流れ（例：仕訳を1件登録する場合）
@@ -275,3 +276,13 @@ AWS側での復旧手順・初回登録・実トークンの失効は本番導�
 ローカル画面も接続先Cognitoの設定に従います。MFAの確認はCDK設定をデプロイした後、通常のログイン画面で行ってください。
 
 通常はアプリのログアウトを使用します。ブラウザだけ初期化する場合は、開発者ツールのApplication → Local Storage → localhost:3000で、`CognitoIdentityServiceProvider.`から始まるキーを削除し再読み込みします。これはサーバー側の失効ではありません。認証アプリの登録も解除されません。
+
+---
+
+## 6. 領収書の上書き・容量対策
+
+選択するファイルと圧縮後の送信ファイルは、ともに1バイト以上10MiB（10,485,760バイト）以下に制限します。APIは必須の`fileSize`を検証し、Content-Length・Content-Type・If-None-Matchを署名に含めます。ブラウザはBlobを直接PUTし、Content-Lengthはブラウザが自動設定します。
+
+新しく発行するURLは`If-None-Match: *`を必須とし、同じキーへの再アップロードを拒否します（[S3の条件付き書き込み](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html)）。添付の差し替えは新しいキーで保存し、旧ファイルは保持します。自動削除・ライフサイクルルールは追加していません。総保存容量やアップロード件数の上限は設けていません。
+
+反映にはCDK（APIとS3 CORS）およびフロントエンドの両方のデプロイが必要です。先にCDK、続けてフロントエンドを反映し、ブラウザを再読み込みしてください。切り替え中の旧画面からのアップロードは失敗する場合があります。変更前に発行済みのURLには新しい制約が適用されず、最大300秒で失効します。追加の環境変数は不要です。

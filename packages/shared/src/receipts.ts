@@ -1,12 +1,14 @@
 import { isValidDateString } from './validation.js';
 
 export type ReceiptFileExtension = 'pdf' | 'jpg' | 'jpeg' | 'png';
+export const MAX_RECEIPT_BYTES = 10 * 1024 * 1024;
 
 export interface ReceiptUploadInput {
   entryDate: string;
   amount: number;
   counterparty: string;
   fileExtension: ReceiptFileExtension;
+  fileSize: number;
 }
 
 export interface ReceiptUploadResponse {
@@ -18,6 +20,11 @@ export interface ReceiptUploadResponse {
 export function isReceiptUploadInput(input: unknown): input is ReceiptUploadInput {
   if (typeof input !== 'object' || input === null) return false;
   return (
+    'fileSize' in input &&
+    typeof input.fileSize === 'number' &&
+    Number.isSafeInteger(input.fileSize) &&
+    input.fileSize > 0 &&
+    input.fileSize <= MAX_RECEIPT_BYTES &&
     'entryDate' in input &&
     typeof input.entryDate === 'string' &&
     isValidDateString(input.entryDate) &&

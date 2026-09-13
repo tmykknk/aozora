@@ -53,6 +53,7 @@ export function useReceiptAttachment() {
       amount,
       counterparty: counterparty.trim(),
       fileExtension: prepared.fileExtension,
+      fileSize: prepared.blob.size,
     };
     if (!isReceiptUploadInput(input))
       throw new Error('領収書の取引先と、仕訳の日付・金額を確認してください');
@@ -63,6 +64,7 @@ export function useReceiptAttachment() {
       method: 'PUT',
       body: prepared.blob,
       headers: {
+        'If-None-Match': '*',
         'Content-Type': prepared.fileExtension === 'pdf' ? 'application/pdf' : 'image/jpeg',
       },
     });

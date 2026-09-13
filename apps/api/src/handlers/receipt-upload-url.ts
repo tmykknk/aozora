@@ -26,7 +26,7 @@ export async function handleReceiptUploadUrl(
   if (!isReceiptUploadInput(input)) {
     return errorResponse(
       400,
-      '有効な取引日、正の整数の金額、取引先、pdf/jpg/jpeg/pngの拡張子を指定してください',
+      '取引日、金額、取引先、拡張子と、1バイト以上10MiB以下のfileSizeを指定してください',
     );
   }
 
@@ -54,10 +54,21 @@ export async function handleReceiptUploadUrl(
           : 'image/jpeg';
     const uploadUrl = await getSignedUrl(
       receiptsClient,
-      new PutObjectCommand({ Bucket: bucket, Key: key, ContentType: contentType }),
-      { expiresIn: 300 },
+      new PutObjectCommand({
+        Bucket: bucket,
+        Key: key,
+        ContentType: contentType,
+        ContentLength: input.fileSize,
+        IfNoneMatch: '*',
+      }),
+      {
+        expiresIn: 300,
+        signableHeaders: new Set(['content-length', 'content-type', 'if-none-match']),
+      },
     );
-    return jsonResponse(200, { uploadUrl, key } satisfies ReceiptUploadResponse);
+    return jsonResponse(200, { uploadUrl, key } satisfies ReceiptUploadResponse, {
+      'Cache-Control': 'no-store',
+    });
   } catch {
     return errorResponse(500, 'アップロードURLの発行に失敗しました');
   }

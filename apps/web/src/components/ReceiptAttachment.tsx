@@ -42,7 +42,7 @@ export function ReceiptAttachment({
         />
       </label>
       <p className="text-xs text-foreground-muted">
-        JPEG・PNG・PDFに対応。日付・金額は仕訳の値を使用し、画像は長辺最大2000pxのJPEGに圧縮します。
+        JPEG・PNG・PDFに対応（選択・送信とも1ファイル10MiBまで）。日付・金額は仕訳の値を使用し、画像は長辺最大2000pxのJPEGに圧縮します。
       </p>
       {attachment.prepared && (
         <>

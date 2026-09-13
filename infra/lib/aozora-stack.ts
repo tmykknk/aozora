@@ -160,7 +160,7 @@ export class AozoraStack extends Stack {
             'http://localhost:3000',
             `https://${this.distribution.distributionDomainName}`,
           ],
-          allowedHeaders: ['Content-Type'],
+          allowedHeaders: ['Content-Type', 'If-None-Match'],
         },
       ],
       blockPublicAccess: BlockPublicAccess.BLOCK_ALL,

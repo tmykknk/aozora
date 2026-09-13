@@ -1,3 +1,5 @@
+import { MAX_RECEIPT_BYTES } from '@aozora/shared';
+
 export interface PreparedReceipt {
   blob: Blob;
   fileExtension: 'pdf' | 'jpg';
@@ -5,6 +7,7 @@ export interface PreparedReceipt {
 
 export async function prepareReceiptFile(file: File): Promise<PreparedReceipt> {
   if (file.size === 0) throw new Error('空のファイルはアップロードできません');
+  if (file.size > MAX_RECEIPT_BYTES) throw new Error('ファイルは10MiB以下を選択してください');
 
   // PDFは変換せず、JPEG/PNGだけを画像処理の対象にする。
   const extension = file.name.split('.').pop()?.toLowerCase();
@@ -53,6 +56,7 @@ export async function prepareReceiptFile(file: File): Promise<PreparedReceipt> {
         0.8,
       );
     });
+    if (blob.size > MAX_RECEIPT_BYTES) throw new Error('圧縮後の画像が10MiBを超えています');
     return { blob, fileExtension: 'jpg' };
   } finally {
     URL.revokeObjectURL(url);
