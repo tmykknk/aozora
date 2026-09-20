@@ -6,9 +6,18 @@
   :root {
     color-scheme: light;
     --color-canvas: #f5f5f1;
+    --color-surface: #fafaf7;
+    --color-surface-upload: #f5f8fc;
+    --color-surface-upload-hover: #eaf1f9;
     --color-foreground: #2b2e2a;
-    --color-primary: #7a3b2e;
-    --color-selection: #dce1d6;
+    --color-foreground-muted: #656960;
+    --color-primary: #002f6c;
+    --color-primary-hover: #002554;
+    --color-success: #5c6e5a;
+    --color-border-default: #e4e1d8;
+    --color-border-strong: #c9cdc4;
+    --color-border-upload: #b8c9dc;
+    --color-selection: #dce8f5;
   }
 
   body {
