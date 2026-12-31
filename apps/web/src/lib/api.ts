@@ -163,7 +163,8 @@ export interface ReportsSummaryResponse {
   entryCount: number;
   profitAndLoss: ProfitAndLossStatement;
   balanceSheet: BalanceSheet;
-  monthlySales: MonthlySales;
+  // 旧API（未デプロイ）応答では欠けるため任意
+  monthlySales?: MonthlySales;
 }
 
 export async function apiGetReportsSummary(year: string): Promise<ReportsSummaryResponse> {

@@ -220,7 +220,7 @@ function ReportsTab() {
             <h3 className="mb-3 text-sm font-bold text-foreground">月別売上 — {year}年度</h3>
             <div className="border-b border-border-default bg-canvas">
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
-                {data.monthlySales.months.map((m) => (
+                {(data.monthlySales?.months ?? []).map((m) => (
                   <div
                     key={m.month}
                     className="flex items-center justify-between border-b border-border-default px-4 py-2 text-xs"
@@ -232,7 +232,7 @@ function ReportsTab() {
               </div>
               <div className="flex items-center justify-between border-t border-border-default px-4 py-2.5 text-xs font-bold text-success">
                 <span>合計</span>
-                <Amount value={data.monthlySales.total} />
+                <Amount value={data.monthlySales?.total ?? 0} />
               </div>
             </div>
           </div>
