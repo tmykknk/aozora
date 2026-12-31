@@ -3,6 +3,7 @@ import type {
   AccountBalance,
   BalanceSheet,
   JournalEntry,
+  MonthlySales,
   ProfitAndLossStatement,
 } from './types.js';
 
@@ -184,5 +185,36 @@ export function calculateBalanceSheet(
     netIncome,
     totalEquityAndLiabilities,
     isBalanced,
+  };
+}
+
+/**
+ * 月別売上を集計する（青色申告決算書2ページ転記用）
+ * 収益科目の貸方−借方を取引日の月ごとに合計する
+ */
+export function calculateMonthlySales(entries: JournalEntry[], fiscalYear: string): MonthlySales {
+  const revenueCodes = new Set<string>(
+    DEFAULT_ACCOUNTS.filter((account) => account.category === 'revenue').map(
+      (account) => account.code,
+    ),
+  );
+  const amounts = new Array<number>(12).fill(0);
+
+  for (const entry of entries) {
+    const month = Number(entry.entryDate.slice(5, 7));
+    if (month < 1 || month > 12) continue;
+    if (revenueCodes.has(entry.creditAccount)) {
+      amounts[month - 1] += entry.creditAmount;
+    }
+    if (revenueCodes.has(entry.debitAccount)) {
+      amounts[month - 1] -= entry.debitAmount;
+    }
+  }
+
+  const months = amounts.map((amount, index) => ({ month: index + 1, amount }));
+  return {
+    fiscalYear,
+    months,
+    total: amounts.reduce((sum, amount) => sum + amount, 0),
   };
 }

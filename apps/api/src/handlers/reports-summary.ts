@@ -1,6 +1,7 @@
 import {
   type JournalEntry,
   calculateBalanceSheet,
+  calculateMonthlySales,
   calculateProfitAndLoss,
   getYearSortKeyRange,
 } from '@aozora/shared';
@@ -51,6 +52,7 @@ export async function handleReportsSummary(
     const asOfDate = `${year}-12-31`;
     const profitAndLoss = calculateProfitAndLoss(allEntries, year);
     const balanceSheet = calculateBalanceSheet(allEntries, year, asOfDate);
+    const monthlySales = calculateMonthlySales(allEntries, year);
 
     return jsonResponse(200, {
       fiscalYear: year,
@@ -58,6 +60,7 @@ export async function handleReportsSummary(
       entryCount: allEntries.length,
       profitAndLoss,
       balanceSheet,
+      monthlySales,
     });
   } catch (err) {
     console.error('Failed to calculate reports summary:', err);

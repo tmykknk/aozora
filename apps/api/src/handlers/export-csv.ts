@@ -1,5 +1,6 @@
 import {
   type JournalEntry,
+  generateGeneralLedgerCsv,
   generateJournalCsv,
   getDateRangeSortKeyRange,
   getYearSortKeyRange,
@@ -20,7 +21,10 @@ export async function handleExportCsv(
   }
 
   const queryParams = event.queryStringParameters || {};
-  const { year, startDate, endDate } = queryParams;
+  const { year, startDate, endDate, type } = queryParams;
+  if (type !== undefined && type !== 'journal' && type !== 'ledger') {
+    return errorResponse(400, 'typeはjournalまたはledgerを指定してください');
+  }
   if (!isValidPeriod(queryParams) || (startDate === undefined) !== (endDate === undefined)) {
     return errorResponse(400, '年度、または開始日と終了日の両方を指定してください');
   }
@@ -33,13 +37,17 @@ export async function handleExportCsv(
     const range = getDateRangeSortKeyRange(startDate, endDate);
     startSk = range.startKey;
     endSk = range.endKey;
-    filename = `journal-entries-${startDate}_${endDate}.csv`;
+    filename =
+      type === 'ledger'
+        ? `general-ledger-${startDate}_${endDate}.csv`
+        : `journal-entries-${startDate}_${endDate}.csv`;
   } else {
     const targetYear = year || new Date().getFullYear().toString();
     const range = getYearSortKeyRange(targetYear);
     startSk = range.startKey;
     endSk = range.endKey;
-    filename = `journal-entries-${targetYear}.csv`;
+    filename =
+      type === 'ledger' ? `general-ledger-${targetYear}.csv` : `journal-entries-${targetYear}.csv`;
   }
 
   const allEntries: JournalEntry[] = [];
@@ -65,7 +73,10 @@ export async function handleExportCsv(
       lastEvaluatedKey = response.LastEvaluatedKey;
     } while (lastEvaluatedKey);
 
-    const csvData = generateJournalCsv(allEntries, true);
+    const csvData =
+      type === 'ledger'
+        ? generateGeneralLedgerCsv(allEntries, true)
+        : generateJournalCsv(allEntries, true);
     return csvResponse(csvData, filename);
   } catch (err) {
     console.error('Failed to export csv:', err);

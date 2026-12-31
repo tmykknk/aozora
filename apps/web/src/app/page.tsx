@@ -215,6 +215,28 @@ function ReportsTab() {
             </div>
           </div>
 
+          {/* 月別売上（青色申告決算書2ページ転記用） */}
+          <div>
+            <h3 className="mb-3 text-sm font-bold text-foreground">月別売上 — {year}年度</h3>
+            <div className="border-b border-border-default bg-canvas">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
+                {(data.monthlySales?.months ?? []).map((m) => (
+                  <div
+                    key={m.month}
+                    className="flex items-center justify-between border-b border-border-default px-4 py-2 text-xs"
+                  >
+                    <span className="text-foreground-muted">{m.month}月</span>
+                    <Amount value={m.amount} />
+                  </div>
+                ))}
+              </div>
+              <div className="flex items-center justify-between border-t border-border-default px-4 py-2.5 text-xs font-bold text-success">
+                <span>合計</span>
+                <Amount value={data.monthlySales?.total ?? 0} />
+              </div>
+            </div>
+          </div>
+
           {/* BS: 貸借対照表 */}
           <div>
             <h3 className="mb-3 text-sm font-bold text-foreground">
@@ -300,17 +322,17 @@ function ExportTab() {
     (new Date().getFullYear() - 2).toString(),
   ];
 
-  const handleDownload = async () => {
+  const handleDownload = async (type: 'journal' | 'ledger') => {
     setLoading(true);
     setError(null);
     setSuccess(false);
 
     try {
-      const blob = await apiDownloadCsv(year);
+      const blob = await apiDownloadCsv(year, type);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `仕訳帳_${year}年度.csv`;
+      a.download = type === 'ledger' ? `総勘定元帳_${year}年度.csv` : `仕訳帳_${year}年度.csv`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -328,11 +350,11 @@ function ExportTab() {
       <div className="border-b border-border-strong bg-canvas p-6">
         <div className="mb-5 flex items-center space-x-2 border-b border-border-strong pb-3">
           <Download className="h-5 w-5 text-primary" />
-          <h2 className="text-base font-bold text-foreground">仕訳帳CSVエクスポート</h2>
+          <h2 className="text-base font-bold text-foreground">CSVエクスポート</h2>
         </div>
 
         <p className="mb-4 text-xs leading-relaxed text-foreground-muted">
-          指定年度の仕訳データをCSV形式でダウンロードします。
+          指定年度の仕訳帳・総勘定元帳をCSV形式でダウンロードします。
           <br />
           UTF-8（BOM付き）形式のため、Excel で直接開いても文字化けしません。
           freee・やよい等の他ソフトへの手動インポートや確定申告の控えにご利用ください。
@@ -374,15 +396,26 @@ function ExportTab() {
             </div>
           )}
 
-          <Button
-            type="button"
-            onClick={handleDownload}
-            disabled={loading}
-            className="flex w-full items-center justify-center space-x-2"
-          >
-            {loading ? <Loader2 className="h-4 w-4" /> : <Download className="h-4 w-4" />}
-            <span>{loading ? 'ダウンロード中...' : 'CSVをダウンロード'}</span>
-          </Button>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <Button
+              type="button"
+              onClick={() => handleDownload('journal')}
+              disabled={loading}
+              className="flex w-full items-center justify-center space-x-2"
+            >
+              {loading ? <Loader2 className="h-4 w-4" /> : <Download className="h-4 w-4" />}
+              <span>{loading ? 'ダウンロード中...' : '仕訳帳CSV'}</span>
+            </Button>
+            <Button
+              type="button"
+              onClick={() => handleDownload('ledger')}
+              disabled={loading}
+              className="flex w-full items-center justify-center space-x-2"
+            >
+              {loading ? <Loader2 className="h-4 w-4" /> : <Download className="h-4 w-4" />}
+              <span>{loading ? 'ダウンロード中...' : '総勘定元帳CSV'}</span>
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -390,7 +423,11 @@ function ExportTab() {
       <div className="border-b border-border-strong bg-canvas p-4 text-micro leading-relaxed text-foreground-muted">
         <p className="mb-1 font-normal text-foreground">CSV出力仕様</p>
         <ul className="list-inside list-disc space-y-0.5">
-          <li>列: 取引日, 借方勘定科目, 借方金額, 貸方勘定科目, 貸方金額, 摘要, メモ</li>
+          <li>仕訳帳の列: 取引日, 借方勘定科目, 借方金額, 貸方勘定科目, 貸方金額, 摘要, メモ</li>
+          <li>
+            総勘定元帳の列: 勘定科目, 取引日, 相手勘定科目, 摘要, 借方金額, 貸方金額,
+            残高（借方−貸方）, メモ, 領収書キー
+          </li>
           <li>文字コード: UTF-8（BOM付き）</li>
           <li>改行コード: CRLF</li>
           <li>日付昇順でソート済み</li>
