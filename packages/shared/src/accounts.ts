@@ -21,6 +21,7 @@ export const DEFAULT_ACCOUNTS = [
   { code: 'ordinary_deposit', name: '普通預金', category: 'assets' },
   { code: 'owners_drawings', name: '事業主貸', category: 'assets' },
   { code: 'accounts_receivable', name: '売掛金', category: 'assets' },
+  { code: 'prepaid_expenses', name: '前払費用', category: 'assets' },
   { code: 'tools_furniture_fixtures', name: '工具器具備品', category: 'assets' },
 
   // 負債 (liabilities)
