@@ -3,6 +3,7 @@ import type {
   CreateJournalEntryInput,
   DateRangeQueryParams,
   JournalEntry,
+  MonthlySales,
   ProfitAndLossStatement,
   ReceiptUploadInput,
   ReceiptUploadResponse,
@@ -162,6 +163,7 @@ export interface ReportsSummaryResponse {
   entryCount: number;
   profitAndLoss: ProfitAndLossStatement;
   balanceSheet: BalanceSheet;
+  monthlySales: MonthlySales;
 }
 
 export async function apiGetReportsSummary(year: string): Promise<ReportsSummaryResponse> {
@@ -175,8 +177,11 @@ export async function apiGetReportsSummary(year: string): Promise<ReportsSummary
   return res.json();
 }
 
-export async function apiDownloadCsv(year: string): Promise<Blob> {
-  const res = await fetchWithAuth(`/export/csv?year=${encodeURIComponent(year)}`);
+export async function apiDownloadCsv(
+  year: string,
+  type: 'journal' | 'ledger' = 'journal',
+): Promise<Blob> {
+  const res = await fetchWithAuth(`/export/csv?year=${encodeURIComponent(year)}&type=${type}`);
 
   if (!res.ok) {
     throw new Error(`CSVのダウンロードに失敗しました (${res.status})`);
