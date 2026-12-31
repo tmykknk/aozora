@@ -120,6 +120,16 @@ export interface BalanceSheet {
 }
 
 /**
+ * 月別売上（青色申告決算書2ページ「月別売上（収入）金額」転記用）
+ * 収益科目（売上・雑収入）の貸方−借方を月ごとに集計する
+ */
+export interface MonthlySales {
+  fiscalYear: string;
+  months: { month: number; amount: number }[]; // 1〜12月の12件
+  total: number;
+}
+
+/**
  * CSVエクスポート用行データ
  */
 export interface JournalEntryCsvRow {

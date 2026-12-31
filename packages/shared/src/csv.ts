@@ -1,4 +1,4 @@
-import { findAccount } from './accounts.js';
+import { DEFAULT_ACCOUNTS, findAccount } from './accounts.js';
 import type { JournalEntry, JournalEntryCsvRow } from './types.js';
 
 /**
@@ -72,6 +72,58 @@ export function generateJournalCsv(entries: JournalEntry[], withBom = true): str
       escapeCsvCell(row.メモ),
     ].join(',');
     lines.push(line);
+  }
+
+  const csvContent = lines.join('\r\n');
+  return withBom ? `\uFEFF${csvContent}` : csvContent;
+}
+
+/**
+ * 総勘定元帳CSVを生成する（UTF-8 BOM付きオプション対応）
+ * 勘定科目ごとに仕訳を日付順に並べ、残高（借方−貸方の累計、借方残高が正）を付ける。
+ * 1件の仕訳は借方科目・貸方科目の両方に1行ずつ現れる。
+ */
+export function generateGeneralLedgerCsv(entries: JournalEntry[], withBom = true): string {
+  const headers = [
+    '勘定科目',
+    '取引日',
+    '相手勘定科目',
+    '摘要',
+    '借方金額',
+    '貸方金額',
+    '残高',
+    'メモ',
+    '領収書キー',
+  ];
+  const lines: string[] = [headers.map(escapeCsvCell).join(',')];
+  const sortedEntries = [...entries].sort((a, b) => a.sk.localeCompare(b.sk));
+
+  for (const account of DEFAULT_ACCOUNTS) {
+    let balance = 0;
+    for (const entry of sortedEntries) {
+      const isDebit = entry.debitAccount === account.code;
+      const isCredit = entry.creditAccount === account.code;
+      if (!isDebit && !isCredit) continue;
+
+      const debitAmount = isDebit ? entry.debitAmount : 0;
+      const creditAmount = isCredit ? entry.creditAmount : 0;
+      balance += debitAmount - creditAmount;
+
+      const counterAccount = findAccount(isDebit ? entry.creditAccount : entry.debitAccount);
+      lines.push(
+        [
+          escapeCsvCell(account.name),
+          escapeCsvCell(entry.entryDate),
+          escapeCsvCell(counterAccount ? counterAccount.name : ''),
+          escapeCsvCell(entry.description),
+          escapeCsvCell(debitAmount),
+          escapeCsvCell(creditAmount),
+          escapeCsvCell(balance),
+          escapeCsvCell(entry.memo ?? ''),
+          escapeCsvCell(entry.receiptKey ?? ''),
+        ].join(','),
+      );
+    }
   }
 
   const csvContent = lines.join('\r\n');
